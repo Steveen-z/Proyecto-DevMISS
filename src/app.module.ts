@@ -8,6 +8,7 @@ import { AllExceptionsFilter } from './shared/infrastructure/http/all-exceptions
 import { PrismaModule } from './shared/infrastructure/prisma/prisma.module';
 import { CsrfGuard } from './shared/infrastructure/security/csrf.guard';
 import { SeguridadWebModule } from './shared/infrastructure/security/seguridad-web.module';
+import { AuthModule } from './modules/auth/auth.module';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { SeguridadWebModule } from './shared/infrastructure/security/seguridad-w
     ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 120 }]),
     PrismaModule,
     SeguridadWebModule,
+    AuthModule,
   ],
   controllers: [HealthController],
   providers: [
