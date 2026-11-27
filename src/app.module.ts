@@ -9,6 +9,8 @@ import { PrismaModule } from './shared/infrastructure/prisma/prisma.module';
 import { CsrfGuard } from './shared/infrastructure/security/csrf.guard';
 import { SeguridadWebModule } from './shared/infrastructure/security/seguridad-web.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { ArchivosModule } from './modules/archivos/archivos.module';
+import { PublicacionesModule } from './modules/publicaciones/publicaciones.module';
 
 @Module({
   imports: [
@@ -18,6 +20,8 @@ import { AuthModule } from './modules/auth/auth.module';
     PrismaModule,
     SeguridadWebModule,
     AuthModule,
+    ArchivosModule,
+    PublicacionesModule,
   ],
   controllers: [HealthController],
   providers: [
