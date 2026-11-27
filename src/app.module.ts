@@ -1,20 +1,22 @@
-﻿import { Module } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { validateEnv } from './config/env.validation';
 import { HealthController } from './health/health.controller';
+import { AdministracionModule } from './modules/administracion/administracion.module';
+import { ArchivosModule } from './modules/archivos/archivos.module';
+import { AuthModule } from './modules/auth/auth.module';
+import { CambioRolModule } from './modules/cambio-rol/cambio-rol.module';
+import { ComparacionesModule } from './modules/comparaciones/comparaciones.module';
+import { FavoritosModule } from './modules/favoritos/favoritos.module';
+import { NotificacionesModule } from './modules/notificaciones/notificaciones.module';
+import { PublicacionesModule } from './modules/publicaciones/publicaciones.module';
+import { VerificacionModule } from './modules/verificacion/verificacion.module';
 import { AllExceptionsFilter } from './shared/infrastructure/http/all-exceptions.filter';
 import { PrismaModule } from './shared/infrastructure/prisma/prisma.module';
 import { CsrfGuard } from './shared/infrastructure/security/csrf.guard';
 import { SeguridadWebModule } from './shared/infrastructure/security/seguridad-web.module';
-import { AuthModule } from './modules/auth/auth.module';
-import { ArchivosModule } from './modules/archivos/archivos.module';
-import { PublicacionesModule } from './modules/publicaciones/publicaciones.module';
-import { CambioRolModule } from './modules/cambio-rol/cambio-rol.module';
-import { FavoritosModule } from './modules/favoritos/favoritos.module';
-import { ComparacionesModule } from './modules/comparaciones/comparaciones.module';
-import { NotificacionesModule } from './modules/notificaciones/notificaciones.module';
 
 @Module({
   imports: [
@@ -24,11 +26,14 @@ import { NotificacionesModule } from './modules/notificaciones/notificaciones.mo
     PrismaModule,
     SeguridadWebModule,
     AuthModule,
-    ArchivosModule,
+    CambioRolModule,
     PublicacionesModule,
     FavoritosModule,
     ComparacionesModule,
     NotificacionesModule,
+    ArchivosModule,
+    VerificacionModule,
+    AdministracionModule,
   ],
   controllers: [HealthController],
   providers: [
