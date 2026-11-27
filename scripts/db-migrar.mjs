@@ -32,7 +32,7 @@ function salir(mensaje, codigo = 1) {
 }
 
 function psql(url, args, { silencioso = false } = {}) {
-  const r = spawnSync('psql', [url, '-v', 'ON_ERROR_STOP=1', '-X', '-q', ...args], {
+  const r = spawnSync('psql', ['-d', url, '-v', 'ON_ERROR_STOP=1', '-X', '-q', ...args], {
     encoding: 'utf8',
     stdio: silencioso ? 'pipe' : ['ignore', 'inherit', 'pipe'],
   });

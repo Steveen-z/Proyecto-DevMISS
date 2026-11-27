@@ -11,6 +11,10 @@ import { SeguridadWebModule } from './shared/infrastructure/security/seguridad-w
 import { AuthModule } from './modules/auth/auth.module';
 import { ArchivosModule } from './modules/archivos/archivos.module';
 import { PublicacionesModule } from './modules/publicaciones/publicaciones.module';
+import { CambioRolModule } from './modules/cambio-rol/cambio-rol.module';
+import { FavoritosModule } from './modules/favoritos/favoritos.module';
+import { ComparacionesModule } from './modules/comparaciones/comparaciones.module';
+import { NotificacionesModule } from './modules/notificaciones/notificaciones.module';
 
 @Module({
   imports: [
@@ -22,6 +26,9 @@ import { PublicacionesModule } from './modules/publicaciones/publicaciones.modul
     AuthModule,
     ArchivosModule,
     PublicacionesModule,
+    FavoritosModule,
+    ComparacionesModule,
+    NotificacionesModule,
   ],
   controllers: [HealthController],
   providers: [
