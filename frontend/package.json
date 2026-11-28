@@ -1,0 +1,32 @@
+{
+  "name": "inmobisv-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Frontend de MB InmobiSV - Compra y venta de casas, lotes y terrenos en El Salvador",
+  "scripts": {
+    "predev": "node scripts/descargar-imagenes.mjs",
+    "dev": "next dev -p 3001",
+    "prebuild": "node scripts/descargar-imagenes.mjs",
+    "build": "next build",
+    "start": "next start -p 3001",
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit",
+    "imagenes": "node scripts/descargar-imagenes.mjs"
+  },
+  "dependencies": {
+    "leaflet": "^1.9.4",
+    "next": "^15.3.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-leaflet": "^5.0.0"
+  },
+  "devDependencies": {
+    "@types/leaflet": "^1.9.12",
+    "@types/node": "^20.11.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "eslint": "^8.57.0",
+    "eslint-config-next": "^15.3.0",
+    "typescript": "^5.4.0"
+  }
+}
