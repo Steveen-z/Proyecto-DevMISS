@@ -29,7 +29,7 @@ En la pantalla de inicio de sesión hay botones para entrar con cada rol (contra
 | VENDEDOR | vendedor@inmobisv.com |
 | ADMIN | admin@inmobisv.com |
 
-Para reiniciar los datos de prueba: en el navegador, F12 → Application → Local Storage → borrar `inmobisv.mock.v2`.
+Para reiniciar los datos de prueba: en el navegador, F12 → Application → Local Storage → borrar `inmobisv.mock.v3`.
 
 ### Conectar con el backend NestJS
 
@@ -52,7 +52,7 @@ Los roles vienen del backend (`usuarios.rol`): `CHECK (rol IN ('CLIENTE', 'VENDE
 
 | Rol | Qué hace | Vistas |
 |-----|----------|--------|
-| **Visitante** | Busca y ve propiedades | Inicio, detalle, ubicación, login, registro |
+| **Visitante** | Busca y ve propiedades | Inicio, Comprar, Lotes y Terrenos, Vender, Guías, detalle, ubicación, login, registro, recuperar contraseña |
 | **CLIENTE** (toda cuenta nueva) | Guarda favoritos, escribe a vendedores, pide ser vendedor | `/perfil`, `/cliente/guardadas`, `/cliente/consultas`, `/cliente/ser-vendedor` |
 | **VENDEDOR** | Publica, ve el estado de revisión, cambia disponibilidad, responde consultas | `/perfil`, `/publicar`, `/vendedor/publicaciones`, `/vendedor/consultas` |
 | **ADMIN** | Modera publicaciones, aprueba vendedores, revisa documentos, gestiona usuarios, auditoría | `/perfil`, `/admin/publicaciones`, `/admin/solicitudes`, `/admin/documentos`, `/admin/usuarios`, `/admin/auditoria` |
@@ -102,7 +102,8 @@ Las páginas usan los casos de uso desde `infrastructure/di/container.ts`, nunca
 ## Imágenes
 
 Las fotos son de [Pexels](https://www.pexels.com/license/) y [Pixabay](https://pixabay.com/service/license-summary/) (uso libre).
-Se descargan solas en `public/images/` la primera vez que ejecutas `npm run dev` (o con `npm run imagenes`).
+La portada y la foto de acceso vienen incluidas en el proyecto. Las fotos de las propiedades de prueba
+se descargan solas en `public/images/propiedades/` la primera vez que ejecutas `npm run dev` (o con `npm run imagenes`).
 Si falta alguna, la página muestra un fondo neutro en su lugar.
 
 | Archivo | Uso |
@@ -122,7 +123,7 @@ Para cambiar una foto, reemplaza el `.jpg` por otro con el mismo nombre. Las fue
 | Vender | `/vender` | Explica el proceso y lleva al siguiente paso según tu rol |
 | Lotes y Terrenos | `/lotes-y-terrenos` | Catálogo filtrado sólo a lotes y terrenos |
 | Guías | `/guias` | Artículos para compradores y vendedores |
-| + Publicar propiedad | — | Visitante → login · Cliente → solicitar ser vendedor · Vendedor → formulario |
+| + Publicar propiedad | `/publicar` | Botón del encabezado, sólo para vendedores |
 
 `/recuperar` envía el enlace para restablecer la contraseña (ruta del backend en `endpoints.ts`).
 
