@@ -11,7 +11,7 @@ services:
       POSTGRES_PASSWORD: "123"
       POSTGRES_DB: plataforma_terrenos
     ports:
-      - "5432:5432"
+      - "5433:5432"
     volumes:
       - inmobisv-pgdata:/var/lib/postgresql/data
       - ./db/migraciones:/docker-entrypoint-initdb.d/migraciones:ro
