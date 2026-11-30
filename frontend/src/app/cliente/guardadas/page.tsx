@@ -11,7 +11,7 @@ import { useFavorites } from '@/presentation/hooks/useFavorites';
 
 export default function SavedPage() {
   return (
-    <RequireRole roles={['CLIENTE']}>
+    <RequireRole roles={['CLIENTE', 'VENDEDOR']}>
       <Saved />
     </RequireRole>
   );

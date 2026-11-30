@@ -3047,3 +3047,17 @@ body {
     right: auto;
   }
 }
+
+/* ===== WhatsApp ===== */
+.btn--whatsapp { background: #25d366; color: #fff; border: 1px solid #25d366; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.btn--whatsapp:hover:not(:disabled) { background: #1ebe5a; border-color: #1ebe5a; }
+.btn--whatsapp:disabled { opacity: .6; cursor: not-allowed; }
+.btn--whatsapp-outline { background: #fff; color: #128c4b; border: 1px solid #25d366; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.btn--whatsapp-outline:hover { background: #effcf4; }
+.price-box__whatsapp { margin-bottom: 12px; }
+.wa-phone { display: flex; align-items: stretch; }
+.wa-phone__prefix { display: flex; align-items: center; padding: 0 12px; border: 1px solid #d6dae3; border-right: 0; border-radius: 8px 0 0 8px; background: #f4f6f9; color: #4a5160; font-weight: 600; }
+.wa-phone input { flex: 1; border-radius: 0 8px 8px 0 !important; }
+.wa-code { letter-spacing: .5em; font-size: 1.3rem; text-align: center; font-weight: 600; }
+.wa-verify__links { display: flex; justify-content: space-between; }
+.wa-verified { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 10px; background: #effcf4; color: #128c4b; border: 1px solid #bdeccf; }

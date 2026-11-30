@@ -15,10 +15,10 @@ export const DEMO_PASSWORD = 'demo12345';
 
 export const MOCK_USERS: StoredUser[] = [
   { id: 'u-cli', nombreCompleto: 'Mario Bonilla', email: 'cliente@inmobisv.com', telefono: '7000-0000', rol: 'CLIENTE', estado: 'ACTIVO', password: DEMO_PASSWORD, creadoEn: '2026-09-02T10:00:00Z' },
-  { id: 'u-vend', nombreCompleto: 'Brenda Martínez', email: 'vendedor@inmobisv.com', telefono: '7111-2233', rol: 'VENDEDOR', estado: 'ACTIVO', password: DEMO_PASSWORD, creadoEn: '2026-08-15T10:00:00Z' },
+  { id: 'u-vend', nombreCompleto: 'Brenda Martínez', email: 'vendedor@inmobisv.com', telefono: '7111-2233', whatsappVerificado: true, rol: 'VENDEDOR', estado: 'ACTIVO', password: DEMO_PASSWORD, creadoEn: '2026-08-15T10:00:00Z' },
   { id: 'u-adm', nombreCompleto: 'Administrador InmobiSV', email: 'admin@inmobisv.com', telefono: '2600-0000', rol: 'ADMIN', estado: 'ACTIVO', password: DEMO_PASSWORD, creadoEn: '2026-08-01T10:00:00Z' },
   { id: 'u-ana', nombreCompleto: 'Ana López', email: 'ana.lopez@correo.com', telefono: '7444-5566', rol: 'CLIENTE', estado: 'ACTIVO', password: DEMO_PASSWORD, creadoEn: '2026-10-20T10:00:00Z' },
-  { id: 'u-jose', nombreCompleto: 'José Ramírez', email: 'jose.ramirez@correo.com', telefono: '7888-9900', rol: 'VENDEDOR', estado: 'ACTIVO', password: DEMO_PASSWORD, creadoEn: '2026-09-11T10:00:00Z' },
+  { id: 'u-jose', nombreCompleto: 'José Ramírez', email: 'jose.ramirez@correo.com', telefono: '7888-9900', whatsappVerificado: true, rol: 'VENDEDOR', estado: 'ACTIVO', password: DEMO_PASSWORD, creadoEn: '2026-09-11T10:00:00Z' },
   { id: 'u-luis', nombreCompleto: 'Luis Hernández', email: 'luis.h@correo.com', telefono: '7222-1100', rol: 'CLIENTE', estado: 'SUSPENDIDO', password: DEMO_PASSWORD, creadoEn: '2026-10-02T10:00:00Z' },
 ];
 

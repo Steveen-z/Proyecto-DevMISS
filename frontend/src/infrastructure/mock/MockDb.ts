@@ -15,7 +15,7 @@ import {
   type StoredUser,
 } from './mockData';
 
-const KEY = 'inmobisv.mock.v3';
+const KEY = 'inmobisv.mock.v4';
 
 interface State {
   users: StoredUser[];
@@ -25,6 +25,8 @@ interface State {
   documents: LegalDocument[];
   audit: AuditEntry[];
   sessionUserId: string | null;
+  /** Códigos de verificación de WhatsApp pendientes, por usuario. */
+  whatsappCodes: Record<string, { telefono: string; codigo: string; expira: number; intentos: number }>;
 }
 
 const seed = (): State => ({
@@ -35,6 +37,7 @@ const seed = (): State => ({
   documents: structuredClone(MOCK_DOCUMENTS),
   audit: structuredClone(MOCK_AUDIT),
   sessionUserId: null,
+  whatsappCodes: {},
 });
 
 let cache: State | null = null;

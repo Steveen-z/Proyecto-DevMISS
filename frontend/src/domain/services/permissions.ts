@@ -6,7 +6,7 @@ import type { User, UserRole } from '../entities/User';
  * (El backend vuelve a validar cada acción con sus guards: esto es sólo UX.)
  */
 export const PERMISSIONS = {
-  guardarFavoritos: ['CLIENTE'],
+  guardarFavoritos: ['CLIENTE', 'VENDEDOR'],
   enviarConsulta: ['CLIENTE'],
   solicitarSerVendedor: ['CLIENTE'],
   publicarPropiedad: ['VENDEDOR'],

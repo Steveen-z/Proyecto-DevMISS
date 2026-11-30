@@ -114,6 +114,8 @@ export function toProperty(raw: Json): Property {
     },
     vendedorId: pick(vendedor, 'idVendedor')?.toString() ?? pick(raw, 'idVendedor')?.toString(),
     vendedorNombre: pick(vendedor, 'nombre'),
+    vendedorTelefono: pick(raw, 'vendedorTelefono') ?? pick(vendedor, 'telefono'),
+    vendedorWhatsapp: Boolean(pick(raw, 'vendedorWhatsapp') ?? pick(vendedor, 'whatsappVerificado', 'whatsapp_verificado')),
     creadoEn: pick(raw, 'fechaPublicacion'),
   };
 }
@@ -145,6 +147,7 @@ export function toUser(raw: Json): User {
     nombreCompleto: str(pick(raw, 'nombreCompleto', 'nombre')),
     email: str(pick(raw, 'correo', 'email')),
     telefono: pick(raw, 'telefono') ?? undefined,
+    whatsappVerificado: Boolean(pick(raw, 'whatsappVerificado', 'whatsapp_verificado')),
     rol: normalizeRole(pick(raw, 'rol')),
     estado: estado.startsWith('SUSP') || estado.startsWith('INACT') || estado.startsWith('BLOQ') ? 'SUSPENDIDO' : 'ACTIVO',
     creadoEn: pick(raw, 'fechaRegistro'),

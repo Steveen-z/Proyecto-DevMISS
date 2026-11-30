@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
-import { ValidationError } from '@/application/use-cases/propertyUseCases';
 import {
   MODERATION_LABEL,
   PROPERTY_STATUS_LABEL,
@@ -12,15 +11,15 @@ import {
 } from '@/domain/entities/Property';
 import type { User } from '@/domain/entities/User';
 import { can } from '@/domain/services/permissions';
-import { useCases } from '@/infrastructure/di/container';
 import { IconArea, IconBath, IconBed, IconHeart } from '@/presentation/components/ui/Icons';
 import { SafeImage } from '@/presentation/components/ui/SafeImage';
 import { StatusBadge } from '@/presentation/components/ui/StatusBadge';
+import { WhatsAppButton } from '@/presentation/components/whatsapp/WhatsAppButton';
 import { useAuth } from '@/presentation/context/AuthContext';
 import { useFavorites } from '@/presentation/hooks/useFavorites';
 import { useProperty } from '@/presentation/hooks/useProperty';
 import { ROLE_UI } from '@/presentation/roles/roleConfig';
-import { cx, errorMessage, formatPriceUSD } from '@/presentation/utils/format';
+import { cx, formatPriceUSD } from '@/presentation/utils/format';
 
 export default function PropertyDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -128,31 +127,11 @@ export default function PropertyDetailPage() {
 
 /** Lo que ve cada rol en la caja de precio. */
 function ContactArea({ property: p, user, isOwner }: { property: Property; user: User | null; isOwner: boolean }) {
-  const [open, setOpen] = useState(false);
-  const [msg, setMsg] = useState(`Hola, me interesa “${p.titulo}” (${p.codigo}). ¿Podemos agendar una visita?`);
-  const [sent, setSent] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-  const [sending, setSending] = useState(false);
-
   const location = (
     <Link href={`/propiedades/${p.id}/ubicacion`} className="btn btn--purple">
       Ver ubicación
     </Link>
   );
-
-  // Visitante: invitar a iniciar sesión
-  if (!user)
-    return (
-      <>
-        <div className="price-box__actions">
-          <Link href={`/login?next=/propiedades/${p.id}`} className="btn btn--teal">
-            Contactar
-          </Link>
-          {location}
-        </div>
-        <p className="small muted mt">Inicia sesión como cliente para escribirle al vendedor.</p>
-      </>
-    );
 
   // Vendedor dueño de la publicación
   if (isOwner)
@@ -172,7 +151,7 @@ function ContactArea({ property: p, user, isOwner }: { property: Property; user:
     );
 
   // Administrador
-  if (user.rol === 'ADMIN')
+  if (user?.rol === 'ADMIN')
     return (
       <>
         <div className="role-note">
@@ -188,55 +167,16 @@ function ContactArea({ property: p, user, isOwner }: { property: Property; user:
       </>
     );
 
-  // Otro vendedor
-  if (!can(user, 'enviarConsulta'))
-    return (
-      <>
-        <div className="price-box__actions">{location}</div>
-        <p className="small muted mt">Las consultas las envían las cuentas de cliente.</p>
-      </>
-    );
-
-  // Cliente
-  async function send(e: React.FormEvent) {
-    e.preventDefault();
-    setErr(null);
-    setSending(true);
-    try {
-      await useCases.sendInquiry.execute(p.id, msg);
-      setSent(true);
-    } catch (ex) {
-      setErr(ex instanceof ValidationError ? Object.values(ex.fields)[0] : errorMessage(ex));
-    } finally {
-      setSending(false);
-    }
-  }
-
+  // Compradores: visitante, cliente u otro vendedor -> WhatsApp + ubicación
   return (
     <>
-      <div className="price-box__actions">
-        <button type="button" className="btn btn--teal" onClick={() => setOpen((v) => !v)}>
-          Contactar
-        </button>
-        {location}
+      <div className="price-box__whatsapp">
+        <WhatsAppButton property={p} user={user} />
       </div>
-      {open &&
-        (sent ? (
-          <div className="contact-box">
-            <p>
-              ¡Mensaje enviado! Verás la respuesta del vendedor en <Link href="/cliente/consultas">Mis consultas</Link>.
-            </p>
-          </div>
-        ) : (
-          <form className="contact-box" onSubmit={send}>
-            <p className="small">{ROLE_UI.CLIENTE.detailHint}</p>
-            <textarea rows={3} value={msg} onChange={(e) => setMsg(e.target.value)} aria-invalid={!!err} />
-            {err && <small className="field-error">{err}</small>}
-            <button className="btn btn--purple btn--sm" disabled={sending}>
-              {sending ? 'Enviando…' : 'Enviar mensaje'}
-            </button>
-          </form>
-        ))}
+      <div className="price-box__actions">{location}</div>
+      {!p.vendedorWhatsapp && (
+        <p className="small muted mt">El vendedor todavía no ha verificado su WhatsApp.</p>
+      )}
     </>
   );
 }

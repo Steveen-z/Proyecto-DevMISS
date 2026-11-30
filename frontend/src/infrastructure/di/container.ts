@@ -8,6 +8,8 @@ import {
   LogoutUser,
   RegisterUser,
   RequestPasswordReset,
+  SendWhatsappCode,
+  VerifyWhatsappCode,
 } from '@/application/use-cases/authUseCases';
 import {
   ChangeAvailability,
@@ -71,6 +73,8 @@ export const useCases = {
   getCurrentUser: new GetCurrentUser(authRepo),
   logout: new LogoutUser(authRepo),
   requestPasswordReset: new RequestPasswordReset(authRepo),
+  sendWhatsappCode: new SendWhatsappCode(authRepo),
+  verifyWhatsappCode: new VerifyWhatsappCode(authRepo),
   // CLIENTE
   sendInquiry: new SendInquiry(inquiryRepo),
   getMyInquiries: new GetMyInquiries(inquiryRepo),

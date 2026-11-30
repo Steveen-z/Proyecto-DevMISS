@@ -21,6 +21,8 @@ export interface User {
   nombreCompleto: string;
   email: string;
   telefono?: string;
+  /** true cuando el usuario confirmó con un código que su teléfono usa WhatsApp. */
+  whatsappVerificado?: boolean;
   rol: UserRole;
   estado?: UserStatus;
   creadoEn?: string;

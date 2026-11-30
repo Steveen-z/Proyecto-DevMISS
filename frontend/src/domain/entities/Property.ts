@@ -47,6 +47,9 @@ export interface Property {
   ubicacion: PropertyLocation;
   vendedorId?: string;
   vendedorNombre?: string;
+  /** Teléfono del vendedor; sólo llega si su WhatsApp está verificado. */
+  vendedorTelefono?: string;
+  vendedorWhatsapp?: boolean;
   creadoEn?: string;
 }
 

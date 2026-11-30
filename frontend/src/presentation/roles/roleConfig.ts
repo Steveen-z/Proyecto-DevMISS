@@ -59,6 +59,7 @@ export const ROLE_UI: Record<UserRole, RoleUI> = {
     activity: [
       { href: '/vendedor/publicaciones', label: 'Mis publicaciones', icon: 'list' },
       { href: '/vendedor/consultas', label: 'Consultas de compradores', icon: 'chat' },
+      { href: '/cliente/guardadas', label: 'Propiedades guardadas', icon: 'heart' },
     ],
     detailHint: 'Como vendedor puedes ver el estado de tus propias publicaciones.',
   },

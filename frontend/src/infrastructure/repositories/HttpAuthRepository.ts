@@ -50,6 +50,19 @@ export class HttpAuthRepository implements AuthRepository {
     throw new Error('La recuperación de contraseña aún no está disponible. Contacta al administrador.');
   }
 
+  async sendWhatsappCode(telefono: string): Promise<{ enviadoA: string; codigoPrueba?: string }> {
+    const raw = await apiRequest<Record<string, unknown>>(endpoints.auth.whatsappSend, { method: 'POST', body: { telefono } });
+    return { enviadoA: telefono, codigoPrueba: (raw?.codigoPrueba as string | undefined) ?? undefined };
+  }
+
+  async verifyWhatsappCode(telefono: string, codigo: string): Promise<User> {
+    const raw = await apiRequest<Record<string, unknown>>(endpoints.auth.whatsappVerify, {
+      method: 'POST',
+      body: { telefono, codigo },
+    });
+    return toUser((raw?.user ?? raw?.usuario ?? raw) as Record<string, unknown>);
+  }
+
   async logout(): Promise<void> {
     try {
       await apiRequest(endpoints.auth.logout, { method: 'POST' });

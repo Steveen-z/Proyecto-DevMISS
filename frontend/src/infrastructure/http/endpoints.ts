@@ -12,6 +12,8 @@ export const endpoints = {
     me: '/auth/me', // GET / PATCH
     logout: '/auth/logout', // POST
     csrf: '/auth/csrf', // GET
+    whatsappSend: '/auth/whatsapp/enviar-codigo', // POST { telefono } (nueva en el backend)
+    whatsappVerify: '/auth/whatsapp/verificar', // POST { telefono, codigo } (nueva en el backend)
   },
   properties: {
     /** GET con filtros; con lat, lng y radioKm busca por cercanía. */

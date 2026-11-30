@@ -63,7 +63,10 @@ export class MockPropertyRepository implements PropertyRepository {
     // Las no aprobadas sólo las ven su vendedor y el admin.
     const u = currentUser();
     if (p.moderacion !== 'APROBADA' && !(u && (u.rol === 'ADMIN' || u.id === p.vendedorId))) return null;
-    return p;
+    const vendedor = db().users.find((x) => x.id === p.vendedorId);
+    return vendedor?.whatsappVerificado
+      ? { ...p, vendedorTelefono: vendedor.telefono, vendedorWhatsapp: true }
+      : { ...p, vendedorTelefono: undefined, vendedorWhatsapp: false };
   }
 
   async findNearby(q: NearbyQuery): Promise<Property[]> {

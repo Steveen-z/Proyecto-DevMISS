@@ -72,6 +72,7 @@ function ClientSummary() {
 }
 
 function SellerSummary() {
+  const fav = useFavorites();
   const props = useAsync(() => useCases.getMyProperties.execute());
   const inq = useAsync(() => useCases.getReceivedInquiries.execute());
   if (props.loading || inq.loading) return <Loading />;
@@ -82,6 +83,7 @@ function SellerSummary() {
       <StatCard value={list.filter((p) => p.moderacion === 'PENDIENTE').length} label="En revisión" href="/vendedor/publicaciones" />
       <StatCard value={list.filter((p) => p.moderacion === 'RECHAZADA').length} label="Rechazadas" href="/vendedor/publicaciones" />
       <StatCard value={inq.data?.filter((i) => i.estado === 'PENDIENTE').length ?? 0} label="Consultas sin responder" href="/vendedor/consultas" />
+      <StatCard value={fav.ids.length} label="Propiedades guardadas" href="/cliente/guardadas" />
     </div>
   );
 }

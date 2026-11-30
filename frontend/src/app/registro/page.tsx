@@ -29,7 +29,7 @@ export default function RegisterPage() {
     setSubmitting(true);
     try {
       await register(form);
-      router.push('/perfil');
+      router.push('/verificar-whatsapp');
     } catch (err) {
       if (err instanceof ValidationError) setErrors(err.fields);
       else setFormError(errorMessage(err));
@@ -41,7 +41,7 @@ export default function RegisterPage() {
   const textFields: { k: Key; label: string; type: string; ph: string; ac: string }[] = [
     { k: 'nombreCompleto', label: 'Nombre completo', type: 'text', ph: 'Tu nombre', ac: 'name' },
     { k: 'email', label: 'Correo electrónico', type: 'email', ph: 'nombre@correo.com', ac: 'email' },
-    { k: 'telefono', label: 'Teléfono', type: 'tel', ph: '0000-0000', ac: 'tel' },
+    { k: 'telefono', label: 'Celular con WhatsApp', type: 'tel', ph: '7000-0000', ac: 'tel-national' },
   ];
 
   return (
