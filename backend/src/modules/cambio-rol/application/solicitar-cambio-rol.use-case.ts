@@ -7,7 +7,7 @@ import {
 } from '../../../shared/domain/errors';
 import { normalizarTelefono } from '../../../shared/domain/validators';
 import { CAMBIO_ROL_REPOSITORY, CambioRolRepository } from '../domain/cambio-rol.repository';
-import { evaluarRequisitosVendedor } from '../domain/solicitud-cambio-rol';
+import { SolicitudCambioRol, evaluarRequisitosVendedor } from '../domain/solicitud-cambio-rol';
 
 export interface SolicitarCambioRolInput {
   idUsuario: number;
@@ -22,11 +22,18 @@ export interface SolicitarCambioRolInput {
 export class SolicitarCambioRolUseCase {
   constructor(@Inject(CAMBIO_ROL_REPOSITORY) private readonly repo: CambioRolRepository) {}
 
-  async execute(input: SolicitarCambioRolInput): Promise<{ rol: 'VENDEDOR'; idVendedor: number; idSolicitud: number }> {
+  /**
+   * Si los datos cumplen los requisitos, la solicitud queda PENDIENTE hasta que un
+   * ADMIN la apruebe (PATCH /admin/solicitudes-rol/:id). El rol NO cambia aquí.
+   */
+  async execute(input: SolicitarCambioRolInput): Promise<SolicitudCambioRol> {
     const perfil = await this.repo.obtenerPerfil(input.idUsuario);
     if (!perfil) throw new UnauthorizedError('La sesión ya no es válida');
     if (perfil.rol === 'VENDEDOR') throw new ConflictError('Tu cuenta ya tiene el rol de vendedor');
     if (perfil.rol === 'ADMIN') throw new ForbiddenError('Una cuenta de administrador no puede ser vendedor');
+    if (await this.repo.tieneSolicitudPendiente(perfil.idUsuario)) {
+      throw new ConflictError('Ya tienes una solicitud en revisión; espera la respuesta del administrador');
+    }
 
     const telefonoNuevo = input.telefono?.trim() ? normalizarTelefono(input.telefono) : null;
     const telefono = telefonoNuevo ?? (perfil.telefono ? normalizarTelefono(perfil.telefono) : null);
@@ -37,7 +44,7 @@ export class SolicitarCambioRolUseCase {
     };
 
     const pendientes = evaluarRequisitosVendedor({ nombreCompleto: perfil.nombreCompleto, telefono }, datos);
-    if (pendientes.length === 0 && (await this.repo.duiEnUso(datos.dui))) {
+    if (pendientes.length === 0 && (await this.repo.duiEnUso(datos.dui, perfil.idUsuario))) {
       pendientes.push('El DUI ya está registrado en otra cuenta');
     }
 
@@ -48,7 +55,6 @@ export class SolicitarCambioRolUseCase {
       });
     }
 
-    const { idSolicitud, idVendedor } = await this.repo.aprobarCambio(perfil.idUsuario, datos);
-    return { rol: 'VENDEDOR', idVendedor, idSolicitud };
+    return this.repo.crearPendiente(perfil.idUsuario, datos);
   }
 }

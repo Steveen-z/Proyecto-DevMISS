@@ -13,6 +13,7 @@ import {
   ConflictError,
   DomainError,
   ForbiddenError,
+  NotFoundError,
   UnauthorizedError,
 } from '../src/shared/domain/errors';
 import { EmitirSesionService } from '../src/modules/auth/application/services/emitir-sesion.service';
@@ -25,8 +26,15 @@ import { UsuarioConCredenciales } from '../src/modules/auth/domain/usuario';
 import { DatosPerfilAGuardar } from '../src/modules/auth/domain/perfil';
 import { ActualizarPerfilUseCase } from '../src/modules/auth/application/use-cases/actualizar-perfil.use-case';
 import { SolicitarCambioRolUseCase } from '../src/modules/cambio-rol/application/solicitar-cambio-rol.use-case';
-import { CambioRolRepository } from '../src/modules/cambio-rol/domain/cambio-rol.repository';
-import { DatosVendedorSolicitados, PerfilParaCambioRol } from '../src/modules/cambio-rol/domain/solicitud-cambio-rol';
+import { ResolverSolicitudUseCase } from '../src/modules/cambio-rol/application/revisar-solicitudes.use-cases';
+import { AvisoAlUsuario, CambioRolRepository } from '../src/modules/cambio-rol/domain/cambio-rol.repository';
+import {
+  DatosVendedorSolicitados,
+  PerfilParaCambioRol,
+  SolicitudCambioRol,
+  SolicitudParaRevisar,
+} from '../src/modules/cambio-rol/domain/solicitud-cambio-rol';
+import { NuevaAuditoria } from '../src/shared/domain/auditoria';
 import { ActualizarPrecioUseCase } from '../src/modules/publicaciones/application/actualizar-precio.use-case';
 import { EstadoPublicacion, Publicacion } from '../src/modules/publicaciones/domain/publicacion';
 import { AvisoCambioPrecio, PublicacionRepository } from '../src/modules/publicaciones/domain/publicacion.repository';
@@ -262,9 +270,13 @@ describe('Perfil - ActualizarPerfilUseCase', () => {
 // ============================================================ P03 cambio de rol
 
 class CambioRolEnMemoria implements CambioRolRepository {
-  aprobados: { idUsuario: number; datos: DatosVendedorSolicitados }[] = [];
+  pendientes: { idUsuario: number; datos: DatosVendedorSolicitados }[] = [];
   rechazos: { idUsuario: number; pendientes: string[] }[] = [];
+  resueltas: { idSolicitud: number; decision: { estado: string; observaciones: string | null }; aviso: AvisoAlUsuario; auditoria: NuevaAuditoria }[] = [];
   duisUsados = new Set<string>();
+  yaTienePendiente = false;
+  solicitud: SolicitudParaRevisar | null = { idSolicitud: 10, idUsuario: 1, estado: 'PENDIENTE' };
+  resultadoResolver: 'OK' | 'CONFLICTO' | 'NO_EXISTE' = 'OK';
   constructor(public perfil: PerfilParaCambioRol | null) {}
   async obtenerPerfil() {
     return this.perfil;
@@ -272,15 +284,40 @@ class CambioRolEnMemoria implements CambioRolRepository {
   async duiEnUso(dui: string) {
     return this.duisUsados.has(dui);
   }
-  async aprobarCambio(idUsuario: number, datos: DatosVendedorSolicitados) {
-    this.aprobados.push({ idUsuario, datos });
-    return { idSolicitud: 10, idVendedor: 20 };
+  async tieneSolicitudPendiente() {
+    return this.yaTienePendiente;
+  }
+  async crearPendiente(idUsuario: number, datos: DatosVendedorSolicitados): Promise<SolicitudCambioRol> {
+    this.pendientes.push({ idUsuario, datos });
+    return {
+      idSolicitud: 10,
+      fechaSolicitud: new Date(),
+      estado: 'PENDIENTE',
+      requisitosPendientes: null,
+      fechaResolucion: null,
+      observaciones: null,
+    };
   }
   async registrarRechazo(idUsuario: number, pendientes: string[]) {
     this.rechazos.push({ idUsuario, pendientes });
   }
   async listarSolicitudes() {
     return [];
+  }
+  async listarParaAdmin() {
+    return { items: [], total: 0 };
+  }
+  async buscarParaRevisar() {
+    return this.solicitud;
+  }
+  async resolver(
+    idSolicitud: number,
+    decision: { estado: string; observaciones: string | null },
+    aviso: AvisoAlUsuario,
+    auditoria: NuevaAuditoria,
+  ) {
+    if (this.resultadoResolver === 'OK') this.resueltas.push({ idSolicitud, decision, aviso, auditoria });
+    return this.resultadoResolver;
   }
 }
 
@@ -293,28 +330,29 @@ const perfilCliente = (telefono: string | null): PerfilParaCambioRol => ({
 });
 
 describe('P03 - SolicitarCambioRolUseCase', () => {
-  it('con requisitos completos cambia a VENDEDOR (WhatsApp tomado del teléfono)', async () => {
+  it('con requisitos completos queda PENDIENTE (no cambia el rol; WhatsApp tomado del teléfono)', async () => {
     const repo = new CambioRolEnMemoria(perfilCliente('7000-1234'));
     const r = await new SolicitarCambioRolUseCase(repo).execute({ idUsuario: 1, dui: '01234567-8' });
-    assert.deepEqual(r, { rol: 'VENDEDOR', idVendedor: 20, idSolicitud: 10 });
-    assert.equal(repo.aprobados[0].datos.numeroWhatsapp, '70001234');
+    assert.equal(r.estado, 'PENDIENTE');
+    assert.equal(repo.pendientes[0].datos.numeroWhatsapp, '70001234');
     assert.equal(repo.rechazos.length, 0);
+    assert.equal(repo.resueltas.length, 0);
   });
 
-  it('sin DUI ni teléfono -> 422 con requisitosPendientes, registra el rechazo y no cambia el rol', async () => {
+  it('sin DUI ni teléfono -> 422 con requisitosPendientes, registra el rechazo y no crea solicitud', async () => {
     const repo = new CambioRolEnMemoria(perfilCliente(null));
     const e = await rechaza(new SolicitarCambioRolUseCase(repo).execute({ idUsuario: 1 }), BusinessRuleError);
     const pendientes = (e.details as { requisitosPendientes: string[] }).requisitosPendientes;
     assert.equal(pendientes.length, 3); // teléfono, DUI, WhatsApp
-    assert.equal(repo.aprobados.length, 0);
+    assert.equal(repo.pendientes.length, 0);
     assert.deepEqual(repo.rechazos[0].pendientes, pendientes);
   });
 
   it('el cliente sin teléfono puede completarlo en la misma solicitud', async () => {
     const repo = new CambioRolEnMemoria(perfilCliente(null));
     await new SolicitarCambioRolUseCase(repo).execute({ idUsuario: 1, dui: '01234567-8', telefono: '7111 2222' });
-    assert.equal(repo.aprobados[0].datos.telefono, '71112222');
-    assert.equal(repo.aprobados[0].datos.numeroWhatsapp, '71112222');
+    assert.equal(repo.pendientes[0].datos.telefono, '71112222');
+    assert.equal(repo.pendientes[0].datos.numeroWhatsapp, '71112222');
   });
 
   it('DUI usado por otra cuenta -> 422', async () => {
@@ -325,7 +363,14 @@ describe('P03 - SolicitarCambioRolUseCase', () => {
       BusinessRuleError,
     );
     assert.match(JSON.stringify(e.details), /DUI ya está registrado/);
-    assert.equal(repo.aprobados.length, 0);
+    assert.equal(repo.pendientes.length, 0);
+  });
+
+  it('con una solicitud en revisión -> 409', async () => {
+    const repo = new CambioRolEnMemoria(perfilCliente('7000-1234'));
+    repo.yaTienePendiente = true;
+    await rechaza(new SolicitarCambioRolUseCase(repo).execute({ idUsuario: 1, dui: '01234567-8' }), ConflictError);
+    assert.equal(repo.pendientes.length, 0);
   });
 
   it('ya vendedor -> 409; administrador -> 403', async () => {
@@ -333,6 +378,57 @@ describe('P03 - SolicitarCambioRolUseCase', () => {
     await rechaza(new SolicitarCambioRolUseCase(vendedor).execute({ idUsuario: 1, dui: '01234567-8' }), ConflictError);
     const admin = new CambioRolEnMemoria({ ...perfilCliente('70001234'), rol: 'ADMIN' });
     await rechaza(new SolicitarCambioRolUseCase(admin).execute({ idUsuario: 1, dui: '01234567-8' }), ForbiddenError);
+  });
+});
+
+describe('P03 - ResolverSolicitudUseCase (revisión del ADMIN)', () => {
+  const adminUser = { idUsuario: 99, idSesion: 1, nombreCompleto: 'Admin', correo: 'a@a.sv', rol: 'ADMIN' } as AuthUser;
+
+  it('aprobar: resuelve, avisa al usuario y audita SOLICITUD_APROBADA', async () => {
+    const repo = new CambioRolEnMemoria(perfilCliente('70001234'));
+    const r = await new ResolverSolicitudUseCase(repo).execute({ actor: adminUser, idSolicitud: 10, estado: 'APROBADA' });
+    assert.equal(r.estado, 'APROBADA');
+    const [hecho] = repo.resueltas;
+    assert.equal(hecho.aviso.idUsuario, 1);
+    assert.equal(hecho.aviso.tipo, 'SOLICITUD_ROL_APROBADA');
+    assert.equal(hecho.auditoria.accion, 'SOLICITUD_APROBADA');
+    assert.equal(hecho.auditoria.entidad, 'SOLICITUD');
+    assert.equal(hecho.auditoria.idActor, 99);
+  });
+
+  it('rechazar sin observaciones -> 422 y no se toca nada', async () => {
+    const repo = new CambioRolEnMemoria(perfilCliente('70001234'));
+    await rechaza(
+      new ResolverSolicitudUseCase(repo).execute({ actor: adminUser, idSolicitud: 10, estado: 'RECHAZADA', observaciones: '  ' }),
+      BusinessRuleError,
+    );
+    assert.equal(repo.resueltas.length, 0);
+  });
+
+  it('rechazar con observaciones: el usuario recibe el motivo', async () => {
+    const repo = new CambioRolEnMemoria(perfilCliente('70001234'));
+    await new ResolverSolicitudUseCase(repo).execute({
+      actor: adminUser,
+      idSolicitud: 10,
+      estado: 'RECHAZADA',
+      observaciones: 'El DUI no coincide con el nombre',
+    });
+    assert.match(repo.resueltas[0].aviso.mensaje, /El DUI no coincide/);
+    assert.equal(repo.resueltas[0].auditoria.accion, 'SOLICITUD_RECHAZADA');
+  });
+
+  it('ya resuelta -> 422; inexistente -> 404; resuelta por otro admin a la vez -> 409', async () => {
+    const resuelta = new CambioRolEnMemoria(perfilCliente('70001234'));
+    resuelta.solicitud = { idSolicitud: 10, idUsuario: 1, estado: 'APROBADA' };
+    await rechaza(new ResolverSolicitudUseCase(resuelta).execute({ actor: adminUser, idSolicitud: 10, estado: 'APROBADA' }), BusinessRuleError);
+
+    const noExiste = new CambioRolEnMemoria(perfilCliente('70001234'));
+    noExiste.solicitud = null;
+    await rechaza(new ResolverSolicitudUseCase(noExiste).execute({ actor: adminUser, idSolicitud: 10, estado: 'APROBADA' }), NotFoundError);
+
+    const carrera = new CambioRolEnMemoria(perfilCliente('70001234'));
+    carrera.resultadoResolver = 'CONFLICTO';
+    await rechaza(new ResolverSolicitudUseCase(carrera).execute({ actor: adminUser, idSolicitud: 10, estado: 'APROBADA' }), ConflictError);
   });
 });
 

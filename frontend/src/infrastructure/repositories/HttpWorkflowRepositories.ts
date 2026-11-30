@@ -14,44 +14,42 @@ import type {
   RoleRequestRepository,
 } from '@/domain/repositories/WorkflowRepositories';
 import { apiRequest, buildUrl } from '../http/apiClient';
-import { endpoints } from '../http/endpoints';
-import {
-  mapList,
-  toAudit,
-  toDocument,
-  toInquiry,
-  toPropertyList,
-  toRoleRequest,
-  toUserList,
-} from '../http/mappers';
+import { endpoints, MAX_LIMIT } from '../http/endpoints';
+import { mapList, toAudit, toDocument, toPropertyList, toRoleRequest, toUserList } from '../http/mappers';
 
+/**
+ * El backend no tiene módulo de consultas: el contacto con el vendedor es por
+ * WhatsApp (GET /publicaciones/:id/whatsapp). Las listas quedan vacías y
+ * enviar o responder avisa que la función no está disponible.
+ */
 export class HttpInquiryRepository implements InquiryRepository {
-  async send(propiedadId: string, mensaje: string): Promise<Inquiry> {
-    const raw = await apiRequest(endpoints.inquiries.send, {
-      method: 'POST',
-      body: { publicacionId: propiedadId, propiedadId, mensaje },
-    });
-    return toInquiry(raw);
+  async send(): Promise<Inquiry> {
+    throw new Error('Las consultas no están disponibles. Contacta al vendedor por WhatsApp desde la publicación.');
   }
 
   async mine(): Promise<Inquiry[]> {
-    return mapList(await apiRequest(endpoints.inquiries.mine), toInquiry);
+    return [];
   }
 
   async received(): Promise<Inquiry[]> {
-    return mapList(await apiRequest(endpoints.inquiries.received), toInquiry);
+    return [];
   }
 
-  async reply(id: string, respuesta: string): Promise<Inquiry> {
-    return toInquiry(await apiRequest(endpoints.inquiries.reply(id), { method: 'PATCH', body: { respuesta } }));
+  async reply(): Promise<Inquiry> {
+    throw new Error('Las consultas no están disponibles en el backend.');
   }
 }
 
+/** Si cumple los requisitos, el backend cambia el rol a VENDEDOR en el acto (sin revisión del admin). */
 export class HttpRoleRequestRepository implements RoleRequestRepository {
   async create(input: RoleChangeInput): Promise<RoleChangeRequest> {
     const raw = await apiRequest(endpoints.roleRequests.create, {
       method: 'POST',
-      body: { ...input, rolSolicitado: 'VENDEDOR' },
+      body: {
+        dui: input.dui,
+        telefono: input.telefono,
+        ...(input.numeroWhatsapp ? { numeroWhatsapp: input.numeroWhatsapp } : {}),
+      },
     });
     return toRoleRequest(raw);
   }
@@ -61,25 +59,50 @@ export class HttpRoleRequestRepository implements RoleRequestRepository {
   }
 }
 
+/** Moderación de la UI -> estado de publicación del backend. */
+const MODERATION_TO_ESTADO: Record<ModerationStatus, string> = {
+  PENDIENTE: 'PENDIENTE',
+  APROBADA: 'ACTIVA',
+  RECHAZADA: 'RECHAZADA',
+};
+
 export class HttpAdminRepository implements AdminRepository {
   async listPublications(moderacion?: ModerationStatus): Promise<Property[]> {
-    return toPropertyList(await apiRequest(endpoints.admin.publications, { query: { estado: moderacion } }));
+    const estado = moderacion ? MODERATION_TO_ESTADO[moderacion] : undefined;
+    return toPropertyList(await apiRequest(endpoints.admin.publications, { query: { estado, limit: MAX_LIMIT } }));
   }
 
+  /**
+   * El backend publica al instante y el admin modera después:
+   * RECHAZADA -> RECHAZAR (motivo obligatorio); APROBADA -> RESTAURAR (vuelve a PAUSADA).
+   */
   async moderate(id: string, decision: 'APROBADA' | 'RECHAZADA', motivo?: string): Promise<void> {
-    await apiRequest(endpoints.admin.moderate(id), { method: 'PATCH', body: { estado: decision, motivo } });
+    await apiRequest(endpoints.admin.moderate(id), {
+      method: 'PATCH',
+      body: { accion: decision === 'RECHAZADA' ? 'RECHAZAR' : 'RESTAURAR', ...(motivo ? { motivo } : {}) },
+    });
   }
 
   async listUsers(): Promise<User[]> {
-    return toUserList(await apiRequest(endpoints.admin.users));
+    return toUserList(await apiRequest(endpoints.admin.users, { query: { limit: MAX_LIMIT } }));
   }
 
   async setUserStatus(id: string, estado: UserStatus): Promise<void> {
-    await apiRequest(endpoints.admin.userStatus(id), { method: 'PATCH', body: { estado } });
+    const bloquear = estado === 'SUSPENDIDO';
+    await apiRequest(endpoints.admin.userStatus(id), {
+      method: 'PATCH',
+      // Al bloquear el backend exige un motivo (422 si falta).
+      body: bloquear ? { estado: 'BLOQUEADA', motivo: 'Cuenta suspendida por el administrador' } : { estado: 'ACTIVA' },
+    });
   }
 
   async listDocuments(): Promise<LegalDocument[]> {
-    return mapList(await apiRequest(endpoints.admin.documents), toDocument);
+    // Por defecto el backend sólo devuelve los PENDIENTE; se piden los tres estados.
+    const estados = ['PENDIENTE', 'APROBADO', 'RECHAZADO'] as const;
+    const pages = await Promise.all(
+      estados.map((estado) => apiRequest(endpoints.admin.documents, { query: { estado, limit: MAX_LIMIT } })),
+    );
+    return pages.flatMap((raw) => mapList(raw, toDocument));
   }
 
   documentFileUrl(id: string): string {
@@ -87,18 +110,30 @@ export class HttpAdminRepository implements AdminRepository {
   }
 
   async reviewDocument(id: string, decision: Exclude<DocumentStatus, 'PENDIENTE'>, comentario?: string) {
-    await apiRequest(endpoints.admin.documentReview(id), { method: 'PATCH', body: { estado: decision, comentario } });
+    await apiRequest(endpoints.admin.documentReview(id), {
+      method: 'PATCH',
+      body: { estado: decision, ...(comentario ? { observaciones: comentario } : {}) },
+    });
   }
 
+  /** Pendientes (en orden de llegada) más el historial de aprobadas y rechazadas. */
   async listRoleRequests(): Promise<RoleChangeRequest[]> {
-    return mapList(await apiRequest(endpoints.admin.roleRequests), toRoleRequest);
+    const estados = ['PENDIENTE', 'APROBADA', 'RECHAZADA'] as const;
+    const pages = await Promise.all(
+      estados.map((estado) => apiRequest(endpoints.admin.roleRequests, { query: { estado, limit: MAX_LIMIT } })),
+    );
+    return pages.flatMap((raw) => mapList(raw, toRoleRequest));
   }
 
-  async resolveRoleRequest(id: string, decision: 'APROBADA' | 'RECHAZADA', comentario?: string) {
-    await apiRequest(endpoints.admin.resolveRoleRequest(id), { method: 'PATCH', body: { estado: decision, comentario } });
+  /** APROBADA: el usuario pasa a VENDEDOR. RECHAZADA: las observaciones son obligatorias. */
+  async resolveRoleRequest(id: string, decision: 'APROBADA' | 'RECHAZADA', comentario?: string): Promise<void> {
+    await apiRequest(endpoints.admin.resolveRoleRequest(id), {
+      method: 'PATCH',
+      body: { estado: decision, ...(comentario ? { observaciones: comentario } : {}) },
+    });
   }
 
   async listAudit(): Promise<AuditEntry[]> {
-    return mapList(await apiRequest(endpoints.admin.audit), toAudit);
+    return mapList(await apiRequest(endpoints.admin.audit, { query: { limit: MAX_LIMIT } }), toAudit);
   }
 }

@@ -26,7 +26,7 @@ function RoleRequests() {
   return (
     <PanelShell
       title="Solicitudes de vendedor"
-      description="Clientes que piden el rol VENDEDOR. Al aprobar, su cuenta cambia de rol automáticamente."
+      description="Clientes que piden el rol VENDEDOR. Verifica sus datos: al aprobar, su cuenta cambia a vendedor."
     >
       {error && <div className="alert alert--error">{error}</div>}
       {loading ? (
@@ -47,9 +47,8 @@ function RoleRequests() {
                     {r.usuarioEmail} · Tel. {r.telefono} · {formatDate(r.creadoEn)}
                   </p>
                   <p>
-                    <strong>Nombre comercial:</strong> {r.nombreComercial}
+                    <strong>DUI:</strong> {r.dui ?? '—'} · <strong>WhatsApp:</strong> {r.numeroWhatsapp ?? '—'}
                   </p>
-                  <div className="bubble bubble--other">{r.motivo}</div>
                   <DecisionButtons
                     approveLabel="Aprobar como vendedor"
                     reasonPlaceholder="Motivo para el cliente…"
@@ -75,7 +74,7 @@ function RoleRequests() {
                   <thead>
                     <tr>
                       <th>Usuario</th>
-                      <th>Nombre comercial</th>
+                      <th>DUI</th>
                       <th>Fecha</th>
                       <th>Estado</th>
                     </tr>
@@ -84,7 +83,7 @@ function RoleRequests() {
                     {done.map((r) => (
                       <tr key={r.id}>
                         <td>{r.usuarioNombre}</td>
-                        <td>{r.nombreComercial}</td>
+                        <td>{r.dui ?? '—'}</td>
                         <td>{formatDate(r.creadoEn)}</td>
                         <td>
                           <StatusBadge value={r.estado} label={REQUEST_STATUS_LABEL[r.estado]} />

@@ -1,5 +1,6 @@
 import { Transform } from 'class-transformer';
-import { IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
+import { PaginationQueryDto } from '../../../shared/infrastructure/http/pagination-query.dto';
 
 const recortar = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 
@@ -29,4 +30,25 @@ export class SolicitarCambioRolDto {
   @IsString()
   @MaxLength(25)
   telefono?: string;
+}
+
+const ESTADOS = ['PENDIENTE', 'APROBADA', 'RECHAZADA'] as const;
+
+export class SolicitudesAdminQueryDto extends PaginationQueryDto {
+  /** Por defecto, la cola de PENDIENTE. */
+  @IsOptional()
+  @IsIn(ESTADOS)
+  estado: (typeof ESTADOS)[number] = 'PENDIENTE';
+}
+
+export class ResolverSolicitudDto {
+  @IsIn(['APROBADA', 'RECHAZADA'])
+  estado!: 'APROBADA' | 'RECHAZADA';
+
+  /** Obligatorias al rechazar (422 si faltan); el usuario las recibe en una notificación. */
+  @IsOptional()
+  @Transform(recortar)
+  @IsString()
+  @MaxLength(1000)
+  observaciones?: string;
 }

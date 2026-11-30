@@ -2,7 +2,11 @@
  * Entidades del dominio: no dependen de React, Next.js, Leaflet ni del backend.
  */
 
-export type PropertyType = 'CASA' | 'APARTAMENTO' | 'TERRENO' | 'LOTE';
+/** Tipos que acepta el backend (TIPOS_PROPIEDAD). */
+export type PropertyType = 'CASA' | 'TERRENO' | 'LOTE';
+
+/** Venta o renta (tipoOperacion en el backend). */
+export type OperationType = 'VENTA' | 'RENTA';
 
 /** Disponibilidad comercial del inmueble. */
 export type PropertyStatus = 'DISPONIBLE' | 'RESERVADA' | 'VENDIDA';
@@ -29,6 +33,7 @@ export interface Property {
   titulo: string;
   descripcion: string;
   tipo: PropertyType;
+  operacion?: OperationType;
   estado: PropertyStatus;
   moderacion: ModerationStatus;
   motivoRechazo?: string;
@@ -36,6 +41,8 @@ export interface Property {
   habitaciones?: number;
   banos?: number;
   areaM2?: number;
+  /** Sólo CASA. */
+  areaConstruidaM2?: number;
   imagenes: string[];
   ubicacion: PropertyLocation;
   vendedorId?: string;
@@ -82,10 +89,14 @@ export interface CreatePropertyInput {
   titulo: string;
   descripcion: string;
   tipo: PropertyType;
+  operacion: OperationType;
   precio: number;
   habitaciones?: number;
   banos?: number;
+  /** Área del terreno (obligatoria en el backend). */
   areaM2?: number;
+  /** Área construida: obligatoria para CASA. */
+  areaConstruidaM2?: number;
   ubicacion: PropertyLocation;
   imagenes: File[];
   /** Escritura u otro documento legal para que el ADMIN lo verifique. */
@@ -94,9 +105,13 @@ export interface CreatePropertyInput {
 
 export const PROPERTY_TYPE_LABEL: Record<PropertyType, string> = {
   CASA: 'Casa',
-  APARTAMENTO: 'Apartamento',
   TERRENO: 'Terreno',
   LOTE: 'Lote',
+};
+
+export const OPERATION_LABEL: Record<OperationType, string> = {
+  VENTA: 'Venta',
+  RENTA: 'Renta',
 };
 
 export const PROPERTY_STATUS_LABEL: Record<PropertyStatus, string> = {

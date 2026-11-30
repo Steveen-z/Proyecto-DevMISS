@@ -26,13 +26,14 @@ model Usuario {
   fechaRegistro      DateTime @default(now()) @map("fecha_registro") @db.Timestamptz(6)
   fechaActualizacion DateTime @default(now()) @updatedAt @map("fecha_actualizacion") @db.Timestamptz(6)
 
-  cliente        Cliente?
-  vendedor       Vendedor?
-  sesiones       Sesion[]
-  solicitudes    SolicitudCambioRol[]
-  notificaciones Notificacion[]
-  auditorias     Auditoria[]
-  archivos       Archivo[]
+  cliente              Cliente?
+  vendedor             Vendedor?
+  sesiones             Sesion[]
+  solicitudes          SolicitudCambioRol[] @relation("SolicitudDeUsuario")
+  solicitudesRevisadas SolicitudCambioRol[] @relation("SolicitudRevisada")
+  notificaciones       Notificacion[]
+  auditorias           Auditoria[]
+  archivos             Archivo[]
 
   @@map("usuarios")
 }
@@ -55,7 +56,7 @@ model Vendedor {
   numeroWhatsapp     String? @map("numero_whatsapp") @db.VarChar(25)
   estadoVerificacion String  @default("PENDIENTE") @map("estado_verificacion") @db.VarChar(20)
 
-  usuario       Usuario                  @relation(fields: [idUsuario], references: [id], onDelete: Cascade)
+  usuario       Usuario                 @relation(fields: [idUsuario], references: [id], onDelete: Cascade)
   publicaciones Publicacion[]
   documentos    DocumentoVerificacion[]
 
@@ -84,9 +85,18 @@ model SolicitudCambioRol {
   requisitosPendientes String?   @map("requisitos_pendientes")
   fechaResolucion      DateTime? @map("fecha_resolucion") @db.Timestamptz(6)
   observaciones        String?
+  /**
+   * Datos del futuro vendedor; se copian a vendedores al aprobar.
+   */
+  dui                  String?   @db.VarChar(10)
+  numeroWhatsapp       String?   @map("numero_whatsapp") @db.VarChar(25)
+  telefono             String?   @db.VarChar(25)
+  idRevisor            BigInt?   @map("id_revisor")
 
-  usuario Usuario @relation(fields: [idUsuario], references: [id], onDelete: Cascade)
+  usuario Usuario  @relation("SolicitudDeUsuario", fields: [idUsuario], references: [id], onDelete: Cascade)
+  revisor Usuario? @relation("SolicitudRevisada", fields: [idRevisor], references: [id], onDelete: SetNull)
 
+  @@index([estado, fechaSolicitud(sort: Desc)], map: "idx_solicitudes_estado_fecha")
   @@map("solicitudes_cambio_rol")
 }
 
@@ -104,7 +114,6 @@ model DocumentoVerificacion {
   archivo  Archivo  @relation(fields: [rutaDocumento], references: [ruta], onDelete: Restrict, map: "fk_documentos_archivo")
 
   @@index([rutaDocumento], map: "idx_documentos_ruta")
-
   @@map("documentos_verificacion")
 }
 
@@ -127,7 +136,7 @@ model Publicacion {
   niveles            Int?     @db.SmallInt
   estacionamientos   Int?     @db.SmallInt
 
-  vendedor       Vendedor              @relation(fields: [idVendedor], references: [id], onDelete: Restrict)
+  vendedor       Vendedor             @relation(fields: [idVendedor], references: [id], onDelete: Restrict)
   terreno        Terreno?
   fotografias    Fotografia[]
   favoritos      Favorito[]
@@ -139,12 +148,12 @@ model Publicacion {
 }
 
 model Terreno {
-  id              BigInt  @id @default(autoincrement()) @map("id_terreno")
-  idPublicacion   BigInt  @unique @map("id_publicacion")
-  areaM2          Decimal @map("area_m2") @db.Decimal(14, 2)
+  id              BigInt   @id @default(autoincrement()) @map("id_terreno")
+  idPublicacion   BigInt   @unique @map("id_publicacion")
+  areaM2          Decimal  @map("area_m2") @db.Decimal(14, 2)
   largoM          Decimal? @map("largo_m") @db.Decimal(12, 2)
   anchoM          Decimal? @map("ancho_m") @db.Decimal(12, 2)
-  tipoTerreno     String? @map("tipo_terreno") @db.VarChar(80)
+  tipoTerreno     String?  @map("tipo_terreno") @db.VarChar(80)
   caracteristicas String?
 
   publicacion Publicacion @relation(fields: [idPublicacion], references: [id], onDelete: Cascade)
@@ -154,16 +163,16 @@ model Terreno {
 }
 
 model Ubicacion {
-  id               BigInt   @id @default(autoincrement()) @map("id_ubicacion")
-  idTerreno        BigInt   @unique @map("id_terreno")
-  departamento     String   @db.VarChar(100)
-  municipio        String   @db.VarChar(100)
-  distrito         String?  @db.VarChar(100)
-  direccionDetalle String?  @map("direccion_detalle")
-  latitud          Decimal? @db.Decimal(10, 7)
-  longitud         Decimal? @db.Decimal(10, 7)
-  latitudPublica   Decimal? @map("latitud_publica") @db.Decimal(10, 7)
-  longitudPublica  Decimal? @map("longitud_publica") @db.Decimal(10, 7)
+  id               BigInt                                @id @default(autoincrement()) @map("id_ubicacion")
+  idTerreno        BigInt                                @unique @map("id_terreno")
+  departamento     String                                @db.VarChar(100)
+  municipio        String                                @db.VarChar(100)
+  distrito         String?                               @db.VarChar(100)
+  direccionDetalle String?                               @map("direccion_detalle")
+  latitud          Decimal?                              @db.Decimal(10, 7)
+  longitud         Decimal?                              @db.Decimal(10, 7)
+  latitudPublica   Decimal?                              @map("latitud_publica") @db.Decimal(10, 7)
+  longitudPublica  Decimal?                              @map("longitud_publica") @db.Decimal(10, 7)
   /// Columnas generadas por PostgreSQL (migracion 002); solo se consultan con $queryRaw.
   puntoPublico     Unsupported("geography(Point,4326)")? @map("punto_publico")
   puntoExacto      Unsupported("geography(Point,4326)")? @map("punto_exacto")
@@ -188,9 +197,8 @@ model Fotografia {
   publicacion Publicacion @relation(fields: [idPublicacion], references: [id], onDelete: Cascade)
   archivo     Archivo?    @relation(fields: [ruta], references: [ruta], onDelete: Restrict, map: "fk_fotografias_archivo")
 
-  @@index([ruta], map: "idx_fotografias_ruta")
-
   @@unique([idPublicacion, orden])
+  @@index([ruta], map: "idx_fotografias_ruta")
   @@map("fotografias")
 }
 

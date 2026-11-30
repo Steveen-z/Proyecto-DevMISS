@@ -31,18 +31,15 @@ export class RequestSellerRole {
   constructor(private readonly repo: RoleRequestRepository) {}
   execute(input: RoleChangeInput) {
     const errors: Record<string, string> = {};
-    if (input.nombreComercial.trim().length < 3)
-      errors.nombreComercial = 'Ingresa tu nombre o el de tu negocio.';
-    if (!/^\d{4}-?\d{4}$/.test(input.telefono.trim()))
-      errors.telefono = 'El teléfono debe tener 8 dígitos (ej. 7000-0000).';
-    if (input.motivo.trim().length < 20)
-      errors.motivo = 'Cuéntanos un poco más (mínimo 20 caracteres).';
+    const dui = input.dui.trim();
+    const telefono = input.telefono.trim();
+    const numeroWhatsapp = input.numeroWhatsapp?.trim();
+    if (!/^\d{8}-\d$/.test(dui)) errors.dui = 'El DUI debe tener el formato 00000000-0.';
+    if (!/^\+?[\d\s\-().]{8,20}$/.test(telefono)) errors.telefono = 'Ingresa un teléfono válido (ej. 7000-0000).';
+    if (numeroWhatsapp && !/^\+?[\d\s\-().]{8,20}$/.test(numeroWhatsapp))
+      errors.numeroWhatsapp = 'Ingresa un número de WhatsApp válido.';
     if (Object.keys(errors).length) throw new ValidationError(errors);
-    return this.repo.create({
-      nombreComercial: input.nombreComercial.trim(),
-      telefono: input.telefono.trim(),
-      motivo: input.motivo.trim(),
-    });
+    return this.repo.create({ dui, telefono, numeroWhatsapp: numeroWhatsapp || undefined });
   }
 }
 

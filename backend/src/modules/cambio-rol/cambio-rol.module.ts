@@ -1,15 +1,18 @@
 import { Module } from '@nestjs/common';
 import { ListarSolicitudesUseCase } from './application/listar-solicitudes.use-case';
+import { ListarSolicitudesAdminUseCase, ResolverSolicitudUseCase } from './application/revisar-solicitudes.use-cases';
 import { SolicitarCambioRolUseCase } from './application/solicitar-cambio-rol.use-case';
 import { CAMBIO_ROL_REPOSITORY } from './domain/cambio-rol.repository';
 import { PrismaCambioRolRepository } from './infrastructure/prisma-cambio-rol.repository';
-import { CambioRolController } from './presentation/cambio-rol.controller';
+import { AdminSolicitudesRolController, CambioRolController } from './presentation/cambio-rol.controller';
 
 @Module({
-  controllers: [CambioRolController],
+  controllers: [CambioRolController, AdminSolicitudesRolController],
   providers: [
     SolicitarCambioRolUseCase,
     ListarSolicitudesUseCase,
+    ListarSolicitudesAdminUseCase,
+    ResolverSolicitudUseCase,
     { provide: CAMBIO_ROL_REPOSITORY, useClass: PrismaCambioRolRepository },
   ],
 })

@@ -76,11 +76,17 @@ export class PublishProperty {
     if (!(input.precio > 0)) errors.precio = 'Ingresa un precio mayor a $0.';
     if (!input.ubicacion.departamento) errors.departamento = 'Selecciona el departamento.';
     if (!input.ubicacion.municipio.trim()) errors.ubicacion = 'Ingresa el municipio o colonia.';
-    if (input.tipo === 'CASA' || input.tipo === 'APARTAMENTO') {
+    if (!input.operacion) errors.operacion = 'Indica si es venta o renta.';
+    if (input.descripcion.trim().length < 10) errors.descripcion = 'Describe la propiedad (mínimo 10 caracteres).';
+    if (!input.areaM2 || input.areaM2 <= 0) errors.areaM2 = 'Indica el área del terreno en m².';
+    if (input.tipo === 'CASA') {
       if (!input.habitaciones || input.habitaciones < 1)
         errors.habitaciones = 'Indica cuántas habitaciones tiene.';
       if (!input.banos || input.banos < 1) errors.banos = 'Indica cuántos baños tiene.';
+      if (!input.areaConstruidaM2 || input.areaConstruidaM2 <= 0)
+        errors.areaConstruidaM2 = 'Indica el área construida en m².';
     }
+    if (input.imagenes.length < 1) errors.imagenes = 'Sube al menos una fotografía.';
     if (input.imagenes.length > 10) errors.imagenes = 'Puedes subir un máximo de 10 fotografías.';
     if (input.documento && input.documento.size > 10 * 1024 * 1024)
       errors.documento = 'El documento no debe pesar más de 10 MB.';

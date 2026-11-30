@@ -44,7 +44,7 @@ export const MOCK_PROPERTIES: Property[] = [
   {
     id: '3', codigo: 'MB-003', titulo: 'Apartamento en San Benito',
     descripcion: 'Apartamento moderno con seguridad 24/7, piscina y parqueo techado.',
-    tipo: 'APARTAMENTO', estado: 'DISPONIBLE', moderacion: 'APROBADA', precio: 128000, habitaciones: 2, banos: 2, areaM2: 95,
+    tipo: 'CASA', estado: 'DISPONIBLE', moderacion: 'APROBADA', precio: 128000, habitaciones: 2, banos: 2, areaM2: 95,
     imagenes: [IMG('apartamento-1'), IMG('sala-1'), IMG('dormitorio-1'), IMG('apartamento-2')],
     ubicacion: { lat: 13.7008, lng: -89.2369, departamento: 'San Salvador', municipio: 'San Salvador Centro', colonia: 'Colonia San Benito', direccion: 'Calle La Reforma, Torre Vista, Apto. 5B', referencia: 'Frente a la zona rosa, cerca de restaurantes y hoteles.' },
     vendedorId: 'u-jose', vendedorNombre: 'José Ramírez', creadoEn: '2026-10-08T10:00:00Z',
@@ -108,7 +108,7 @@ export const MOCK_PROPERTIES: Property[] = [
   {
     id: '11', codigo: 'MB-011', titulo: 'Apartamento en Colonia Escalón',
     descripcion: 'Apartamento de dos habitaciones con balcón y vista a la ciudad.',
-    tipo: 'APARTAMENTO', estado: 'DISPONIBLE', moderacion: 'PENDIENTE', precio: 89000, habitaciones: 2, banos: 2, areaM2: 88,
+    tipo: 'CASA', estado: 'DISPONIBLE', moderacion: 'PENDIENTE', precio: 89000, habitaciones: 2, banos: 2, areaM2: 88,
     imagenes: [IMG('apartamento-2'), IMG('sala-2')],
     ubicacion: { lat: 13.7037, lng: -89.2445, departamento: 'San Salvador', municipio: 'San Salvador Centro', colonia: 'Colonia Escalón', referencia: 'Cerca de Paseo General Escalón.' },
     vendedorId: 'u-vend', vendedorNombre: 'Brenda Martínez', creadoEn: '2026-11-25T10:00:00Z',

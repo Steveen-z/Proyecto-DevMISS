@@ -12,7 +12,8 @@ export class HttpAuthRepository implements AuthRepository {
   async login(input: LoginInput): Promise<AuthSession> {
     const raw = await apiRequest(endpoints.auth.login, {
       method: 'POST',
-      body: { email: input.email, correo: input.email, password: input.password },
+      // El backend rechaza (400) cualquier campo que no esté en su DTO.
+      body: { correo: input.email, password: input.password },
       token: null,
     });
     const session = toSession(raw ?? {});
@@ -22,23 +23,31 @@ export class HttpAuthRepository implements AuthRepository {
   }
 
   async register(input: RegisterInput): Promise<AuthSession> {
-    await apiRequest(endpoints.auth.register, {
+    const telefono = input.telefono?.trim();
+    // El backend devuelve la sesión ya iniciada (con su cookie): no hace falta llamar a login.
+    const raw = await apiRequest(endpoints.auth.registerClient, {
       method: 'POST',
-      body: { ...input, nombre: input.nombreCompleto, correo: input.email },
+      body: {
+        nombreCompleto: input.nombreCompleto,
+        correo: input.email,
+        password: input.password,
+        ...(telefono ? { telefono } : {}),
+      },
       token: null,
     });
-    // Tras registrarse, iniciamos sesión para obtener la cookie.
-    return this.login({ email: input.email, password: input.password });
+    const session = toSession(raw ?? {});
+    if (!session.user.id || !session.user.email) session.user = await this.me(session.token);
+    return session;
   }
 
   async me(token?: string | null): Promise<User> {
     const raw = await apiRequest<Record<string, unknown>>(endpoints.auth.me, { token: token ?? undefined });
-    const user = (raw?.user ?? raw?.usuario ?? raw) as unknown;
-    return toUser(user);
+    return toUser(raw);
   }
 
-  async requestPasswordReset(email: string): Promise<void> {
-    await apiRequest(endpoints.auth.passwordReset, { method: 'POST', body: { email, correo: email }, token: null });
+  /** El backend no tiene recuperación de contraseña. */
+  async requestPasswordReset(): Promise<void> {
+    throw new Error('La recuperación de contraseña aún no está disponible. Contacta al administrador.');
   }
 
   async logout(): Promise<void> {

@@ -3,5 +3,6 @@ dist
 .env
 uploads
 storage
+!frontend/src/infrastructure/storage/
 *.log
 .DS_Store

@@ -1,46 +1,62 @@
 /**
  * Rutas del backend NestJS (relativas a NEXT_PUBLIC_API_URL, que ya incluye /api).
- *
- * ✔ = confirmada en el log del backend ("Mapped {...}")
- * ? = supuesta: si tu controlador usa otro nombre, cámbiala SOLO aquí.
+ * Todas están tomadas de los controladores de backend/src/modules/*.
  */
+const enc = encodeURIComponent;
+
 export const endpoints = {
   auth: {
-    login: '/auth/login', // ?
-    register: '/auth/registro', // ?
-    me: '/auth/me', // ?
-    logout: '/auth/logout', // ?
-    passwordReset: '/auth/recuperar', // ?
+    login: '/auth/login', // POST
+    registerClient: '/auth/registro/cliente', // POST
+    registerSeller: '/auth/registro/vendedor', // POST
+    me: '/auth/me', // GET / PATCH
+    logout: '/auth/logout', // POST
+    csrf: '/auth/csrf', // GET
   },
   properties: {
-    list: '/publicaciones', // ?
-    byId: (id: string) => `/publicaciones/${encodeURIComponent(id)}`, // ?
-    nearby: '/publicaciones/cercanas', // ?
-    inBounds: '/publicaciones/en-area', // ?
-    create: '/publicaciones', // ?
-    mine: '/vendedor/publicaciones', // ?
-    availability: (id: string) => `/vendedor/publicaciones/${encodeURIComponent(id)}/estado`, // ?
+    /** GET con filtros; con lat, lng y radioKm busca por cercanía. */
+    list: '/publicaciones',
+    byId: (id: string) => `/publicaciones/${enc(id)}`, // GET / PATCH
+    create: '/publicaciones', // POST (JSON)
+    mine: '/publicaciones/mias', // GET (VENDEDOR)
+    priceHistory: (id: string) => `/publicaciones/${enc(id)}/historial-precios`,
+    whatsapp: (id: string) => `/publicaciones/${enc(id)}/whatsapp`,
+    price: (id: string) => `/publicaciones/${enc(id)}/precio`, // PATCH
+    pause: (id: string) => `/publicaciones/${enc(id)}/pausar`, // POST
+    reactivate: (id: string) => `/publicaciones/${enc(id)}/reactivar`, // POST
+    markSold: (id: string) => `/publicaciones/${enc(id)}/marcar-vendida`, // POST
+    markRented: (id: string) => `/publicaciones/${enc(id)}/marcar-rentada`, // POST
   },
-  inquiries: {
-    send: '/consultas', // ?
-    mine: '/consultas/mias', // ?
-    received: '/vendedor/consultas', // ?
-    reply: (id: string) => `/vendedor/consultas/${encodeURIComponent(id)}/respuesta`, // ?
+  files: {
+    /** multipart, campo "archivo" -> { ruta, url } */
+    image: '/archivos/imagenes',
+    /** multipart, campo "archivo" -> { ruta } (privado) */
+    document: '/archivos/documentos',
+  },
+  seller: {
+    documents: '/vendedores/me/documentos', // GET / POST
   },
   roleRequests: {
-    create: '/solicitudes-rol', // ?
-    mine: '/solicitudes-rol/mias', // ?
+    create: '/cambio-rol/solicitudes', // POST (CLIENTE)
+    mine: '/cambio-rol/solicitudes', // GET
+  },
+  favorites: {
+    list: '/favoritos',
+    toggle: (id: string) => `/favoritos/${enc(id)}/alternar`,
   },
   admin: {
-    publications: '/admin/publicaciones', // ✔ GET
-    moderate: (id: string) => `/admin/publicaciones/${encodeURIComponent(id)}/moderacion`, // ✔ PATCH
-    users: '/admin/usuarios', // ✔ GET
-    userStatus: (id: string) => `/admin/usuarios/${encodeURIComponent(id)}/estado`, // ✔ PATCH
-    documents: '/admin/documentos', // ✔ GET
-    documentFile: (id: string) => `/admin/documentos/${encodeURIComponent(id)}/archivo`, // ✔ GET
-    documentReview: (id: string) => `/admin/documentos/${encodeURIComponent(id)}/revision`, // ✔ PATCH
-    audit: '/admin/auditoria', // ✔ GET
-    roleRequests: '/admin/solicitudes-rol', // ?
-    resolveRoleRequest: (id: string) => `/admin/solicitudes-rol/${encodeURIComponent(id)}`, // ?
+    publications: '/admin/publicaciones', // GET
+    moderate: (id: string) => `/admin/publicaciones/${enc(id)}/moderacion`, // PATCH { accion, motivo }
+    users: '/admin/usuarios', // GET
+    userStatus: (id: string) => `/admin/usuarios/${enc(id)}/estado`, // PATCH { estado, motivo }
+    documents: '/admin/documentos', // GET
+    documentFile: (id: string) => `/admin/documentos/${enc(id)}/archivo`, // GET
+    documentReview: (id: string) => `/admin/documentos/${enc(id)}/revision`, // PATCH { estado, observaciones }
+    audit: '/admin/auditoria', // GET
+    roleRequests: '/admin/solicitudes-rol', // GET ?estado=PENDIENTE|APROBADA|RECHAZADA
+    resolveRoleRequest: (id: string) => `/admin/solicitudes-rol/${enc(id)}`, // PATCH { estado, observaciones }
   },
 } as const;
+
+/** Límite máximo de `limit` que acepta el backend (PaginationQueryDto). */
+export const MAX_LIMIT = 50;

@@ -5,7 +5,7 @@ import { Suspense, useMemo } from 'react';
 import type { PropertyFilters, PropertyType } from '@/domain/entities/Property';
 import { PropertyExplorer } from '@/presentation/components/property/PropertyExplorer';
 
-const TIPOS: PropertyType[] = ['CASA', 'APARTAMENTO', 'TERRENO', 'LOTE'];
+const TIPOS: PropertyType[] = ['CASA', 'TERRENO', 'LOTE'];
 
 /** Lee la búsqueda que viene de Inicio ("Más filtros") para no volver a escribirla. */
 function useFiltersFromUrl(): PropertyFilters | undefined {

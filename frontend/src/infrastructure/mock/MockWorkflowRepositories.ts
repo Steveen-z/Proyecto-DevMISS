@@ -78,7 +78,9 @@ export class MockRoleRequestRepository implements RoleRequestRepository {
       usuarioId: u.id,
       usuarioNombre: u.nombreCompleto,
       usuarioEmail: u.email,
-      ...input,
+      nombreComercial: u.nombreCompleto,
+      telefono: input.telefono,
+      motivo: `DUI ${input.dui}`,
       estado: 'PENDIENTE',
       creadoEn: new Date().toISOString(),
     };

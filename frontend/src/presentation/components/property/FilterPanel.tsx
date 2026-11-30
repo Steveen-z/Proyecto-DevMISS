@@ -23,7 +23,6 @@ interface FormState {
 
 const TIPOS: { value: PropertyType; label: string }[] = [
   { value: 'CASA', label: 'Casas' },
-  { value: 'APARTAMENTO', label: 'Apartamentos' },
   { value: 'TERRENO', label: 'Terrenos' },
   { value: 'LOTE', label: 'Lotes' },
 ];

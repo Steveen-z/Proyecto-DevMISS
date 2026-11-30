@@ -14,7 +14,6 @@ import { normalizeRole, type AuthSession, type User } from '@/domain/entities/Us
 import type {
   AuditEntry,
   DocumentStatus,
-  Inquiry,
   LegalDocument,
   RequestStatus,
   RoleChangeRequest,
@@ -45,63 +44,81 @@ export function absoluteUrl(src: string): string {
   return `${config.apiOrigin}${src.startsWith('/') ? '' : '/'}${src}`;
 }
 
-function readCoordinates(raw: Json): { lat: number; lng: number } {
-  const loc = pick(raw, 'ubicacion', 'location') ?? raw;
-  const geo = pick(loc, 'geom', 'punto', 'point', 'coordenadas') ?? pick(raw, 'geom', 'punto', 'point');
-  if (geo?.coordinates?.length === 2) {
-    return { lat: Number(geo.coordinates[1]), lng: Number(geo.coordinates[0]) };
+/**
+ * El backend usa un solo campo `estado` (ACTIVA, PAUSADA, VENDIDA, RENTADA,
+ * PENDIENTE, RECHAZADA). La UI lo separa en disponibilidad y moderación.
+ */
+export function splitBackendStatus(v: unknown): { estado: PropertyStatus; moderacion: ModerationStatus } {
+  switch (upper(v, 'ACTIVA')) {
+    case 'PAUSADA':
+      return { estado: 'RESERVADA', moderacion: 'APROBADA' };
+    case 'VENDIDA':
+    case 'RENTADA':
+      return { estado: 'VENDIDA', moderacion: 'APROBADA' };
+    case 'PENDIENTE':
+      return { estado: 'DISPONIBLE', moderacion: 'PENDIENTE' };
+    case 'RECHAZADA':
+      return { estado: 'DISPONIBLE', moderacion: 'RECHAZADA' };
+    default:
+      return { estado: 'DISPONIBLE', moderacion: 'APROBADA' };
   }
-  return {
-    lat: num(pick(loc, 'lat', 'latitud', 'latitude')) ?? 0,
-    lng: num(pick(loc, 'lng', 'lon', 'longitud', 'longitude')) ?? 0,
-  };
 }
 
-function toModeration(v: unknown): ModerationStatus {
-  const s = upper(v, 'APROBADA');
-  if (s.startsWith('PEND') || s.startsWith('REVIS')) return 'PENDIENTE';
-  if (s.startsWith('RECHAZ')) return 'RECHAZADA';
-  return 'APROBADA';
+function toPropertyType(v: unknown): PropertyType {
+  const s = upper(v, 'TERRENO');
+  return s === 'CASA' || s === 'LOTE' ? s : 'TERRENO';
 }
 
+function readImages(raw: Json): string[] {
+  const fotos: Json[] = pick(raw, 'fotografias', 'imagenes') ?? [];
+  const ordered = [...fotos].sort((a, b) => Number(!!pick(b, 'esPortada')) - Number(!!pick(a, 'esPortada')));
+  const urls = ordered
+    .map((i) => (typeof i === 'string' ? i : pick(i, 'urlImagen', 'url')))
+    .filter(Boolean) as string[];
+  const portada = pick(raw, 'portadaUrl');
+  if (!urls.length && portada) urls.push(portada);
+  return urls.map(absoluteUrl);
+}
+
+/** Acepta el detalle (VistaDetalle), la fila del listado (PublicacionResumen) y la fila del admin. */
 export function toProperty(raw: Json): Property {
-  const loc = pick(raw, 'ubicacion', 'location') ?? raw;
-  const imgs: Json[] = pick(raw, 'imagenes', 'images', 'fotos', 'photos') ?? [];
-  const vendedor = pick(raw, 'vendedor', 'usuario', 'owner');
-  const id = str(pick(raw, 'id', 'id_publicacion', 'idPublicacion', 'id_propiedad', '_id'));
+  const loc = pick(raw, 'ubicacion') ?? raw;
+  const casa = pick(raw, 'casa') ?? raw;
+  const terreno = pick(raw, 'terreno') ?? raw;
+  const vendedor = pick(raw, 'vendedor');
+  const id = str(pick(raw, 'idPublicacion', 'id'));
+  const op = upper(pick(raw, 'tipoOperacion'), '');
   return {
     id,
-    codigo: str(pick(raw, 'codigo', 'code'), `MB-${id.padStart(3, '0')}`),
-    titulo: str(pick(raw, 'titulo', 'title', 'nombre'), 'Propiedad'),
-    descripcion: str(pick(raw, 'descripcion', 'description')),
-    tipo: upper(pick(raw, 'tipo', 'type', 'tipoPropiedad', 'tipo_propiedad'), 'CASA') as PropertyType,
-    estado: upper(pick(raw, 'disponibilidad', 'estado', 'status'), 'DISPONIBLE') as PropertyStatus,
-    moderacion: toModeration(pick(raw, 'moderacion', 'estadoModeracion', 'estado_moderacion', 'estadoPublicacion')),
-    motivoRechazo: pick(raw, 'motivoRechazo', 'motivo_rechazo', 'motivo'),
-    precio: num(pick(raw, 'precio', 'price')) ?? 0,
-    habitaciones: num(pick(raw, 'habitaciones', 'bedrooms', 'rooms')),
-    banos: num(pick(raw, 'banos', 'baños', 'bathrooms')),
-    areaM2: num(pick(raw, 'areaM2', 'area', 'area_m2', 'metrosCuadrados')),
-    imagenes: imgs
-      .map((i) => (typeof i === 'string' ? i : pick(i, 'url', 'ruta', 'path')))
-      .filter(Boolean)
-      .map(absoluteUrl),
+    codigo: `MB-${id.padStart(3, '0')}`,
+    titulo: str(pick(raw, 'titulo'), 'Propiedad'),
+    descripcion: str(pick(raw, 'descripcion')),
+    tipo: toPropertyType(pick(raw, 'tipoPropiedad', 'tipo')),
+    operacion: op === 'VENTA' || op === 'RENTA' ? op : undefined,
+    ...splitBackendStatus(pick(raw, 'estado')),
+    motivoRechazo: pick(raw, 'motivoRechazo'),
+    precio: num(pick(raw, 'precio')) ?? 0,
+    habitaciones: num(pick(casa, 'habitaciones')),
+    banos: num(pick(casa, 'banos')),
+    areaM2: num(pick(terreno, 'areaM2')),
+    areaConstruidaM2: num(pick(casa, 'areaConstruidaM2')),
+    imagenes: readImages(raw),
     ubicacion: {
-      ...readCoordinates(raw),
-      departamento: str(pick(loc, 'departamento', 'department', 'state')),
-      municipio: str(pick(loc, 'municipio', 'municipality', 'city')),
-      colonia: pick(loc, 'colonia', 'neighborhood'),
-      direccion: pick(loc, 'direccion', 'address'),
-      referencia: pick(loc, 'referencia', 'reference'),
+      // El propietario y el admin reciben las coordenadas exactas; el resto, el punto aproximado.
+      lat: num(pick(loc, 'latitudExacta', 'latitud')) ?? 0,
+      lng: num(pick(loc, 'longitudExacta', 'longitud')) ?? 0,
+      departamento: str(pick(loc, 'departamento')),
+      municipio: str(pick(loc, 'municipio')),
+      colonia: pick(loc, 'distrito'),
+      direccion: pick(loc, 'direccionDetalle'),
     },
-    vendedorId: pick(raw, 'vendedorId', 'id_vendedor', 'usuarioId', 'id_usuario')?.toString() ?? pick(vendedor, 'id')?.toString(),
-    vendedorNombre: pick(raw, 'vendedorNombre') ?? pick(vendedor, 'nombreCompleto', 'nombre', 'nombreComercial', 'nombre_comercial'),
-    creadoEn: pick(raw, 'creadoEn', 'createdAt', 'fecha_publicacion', 'fechaPublicacion'),
+    vendedorId: pick(vendedor, 'idVendedor')?.toString() ?? pick(raw, 'idVendedor')?.toString(),
+    vendedorNombre: pick(vendedor, 'nombre'),
+    creadoEn: pick(raw, 'fechaPublicacion'),
   };
 }
 
-const listOf = (raw: Json): Json[] =>
-  Array.isArray(raw) ? raw : (pick(raw, 'data', 'items', 'results') ?? []);
+const listOf = (raw: Json): Json[] => (Array.isArray(raw) ? raw : (pick(raw, 'items', 'data') ?? []));
 
 export function toPropertyList(raw: Json): Property[] {
   return listOf(raw).map(toProperty);
@@ -122,15 +139,15 @@ export function toPaginated(raw: Json, page: number, limit: number): Paginated<P
 }
 
 export function toUser(raw: Json): User {
-  const estado = upper(pick(raw, 'estado', 'status'), 'ACTIVO');
+  const estado = upper(pick(raw, 'estadoCuenta', 'estado'), 'ACTIVA');
   return {
-    id: str(pick(raw, 'id', 'id_usuario', 'idUsuario', 'userId', 'sub')),
-    nombreCompleto: str(pick(raw, 'nombreCompleto', 'nombre_completo', 'nombre', 'fullName', 'name')),
-    email: str(pick(raw, 'email', 'correo')),
-    telefono: pick(raw, 'telefono', 'phone'),
-    rol: normalizeRole(pick(raw, 'rol', 'role')),
+    id: str(pick(raw, 'idUsuario', 'id')),
+    nombreCompleto: str(pick(raw, 'nombreCompleto', 'nombre')),
+    email: str(pick(raw, 'correo', 'email')),
+    telefono: pick(raw, 'telefono') ?? undefined,
+    rol: normalizeRole(pick(raw, 'rol')),
     estado: estado.startsWith('SUSP') || estado.startsWith('INACT') || estado.startsWith('BLOQ') ? 'SUSPENDIDO' : 'ACTIVO',
-    creadoEn: pick(raw, 'creadoEn', 'createdAt', 'fecha_registro'),
+    creadoEn: pick(raw, 'fechaRegistro'),
   };
 }
 
@@ -140,8 +157,8 @@ export function toUserList(raw: Json): User[] {
 
 /** Acepta { user }, { usuario }, { access_token, user } o el usuario directo. */
 export function toSession(raw: Json): AuthSession {
-  const token = pick(raw, 'access_token', 'accessToken', 'token');
-  const userRaw = pick(raw, 'user', 'usuario') ?? (pick(raw, 'email', 'correo') ? raw : {});
+  const token = pick(raw, 'token');
+  const userRaw = pick(raw, 'usuario') ?? (pick(raw, 'correo') ? raw : {});
   return { token: token ? String(token) : undefined, user: toUser(userRaw) };
 }
 
@@ -150,70 +167,64 @@ const toRequestStatus = (v: unknown): RequestStatus => {
   return s.startsWith('APROB') ? 'APROBADA' : s.startsWith('RECHAZ') ? 'RECHAZADA' : 'PENDIENTE';
 };
 
-export function toInquiry(raw: Json): Inquiry {
-  const prop = pick(raw, 'publicacion', 'propiedad');
-  const cliente = pick(raw, 'cliente', 'usuario');
-  const respuesta = pick(raw, 'respuesta', 'reply');
-  return {
-    id: str(pick(raw, 'id', 'id_consulta')),
-    propiedadId: str(pick(raw, 'propiedadId', 'publicacionId', 'id_publicacion') ?? pick(prop, 'id')),
-    propiedadTitulo: str(pick(raw, 'propiedadTitulo') ?? pick(prop, 'titulo'), 'Propiedad'),
-    clienteId: str(pick(raw, 'clienteId', 'id_usuario') ?? pick(cliente, 'id')),
-    clienteNombre: str(pick(raw, 'clienteNombre') ?? pick(cliente, 'nombreCompleto', 'nombre'), 'Cliente'),
-    clienteEmail: pick(raw, 'clienteEmail') ?? pick(cliente, 'email', 'correo'),
-    vendedorId: pick(raw, 'vendedorId', 'id_vendedor')?.toString(),
-    mensaje: str(pick(raw, 'mensaje', 'message')),
-    respuesta,
-    estado: respuesta || upper(pick(raw, 'estado'), '').startsWith('RESP') ? 'RESPONDIDA' : 'PENDIENTE',
-    creadoEn: str(pick(raw, 'creadoEn', 'createdAt', 'fecha'), new Date().toISOString()),
-  };
-}
-
+/** SolicitudCambioRol (cliente) o SolicitudParaAdmin (cola del admin, con `usuario`). */
 export function toRoleRequest(raw: Json): RoleChangeRequest {
-  const user = pick(raw, 'usuario', 'user');
+  const usuario = pick(raw, 'usuario');
   return {
-    id: str(pick(raw, 'id', 'id_solicitud')),
-    usuarioId: str(pick(raw, 'usuarioId', 'id_usuario') ?? pick(user, 'id')),
-    usuarioNombre: str(pick(raw, 'usuarioNombre') ?? pick(user, 'nombreCompleto', 'nombre'), 'Usuario'),
-    usuarioEmail: pick(raw, 'usuarioEmail') ?? pick(user, 'email', 'correo'),
-    nombreComercial: str(pick(raw, 'nombreComercial', 'nombre_comercial')),
-    telefono: str(pick(raw, 'telefono')),
-    motivo: str(pick(raw, 'motivo', 'justificacion')),
+    id: str(pick(raw, 'idSolicitud', 'id')),
+    usuarioId: str(pick(usuario, 'idUsuario') ?? pick(raw, 'idUsuario')),
+    usuarioNombre: str(pick(usuario, 'nombreCompleto')),
+    usuarioEmail: pick(usuario, 'correo'),
+    nombreComercial: str(pick(usuario, 'nombreCompleto')),
+    telefono: str(pick(raw, 'telefono') ?? pick(usuario, 'telefono')),
+    motivo: '',
+    dui: pick(raw, 'dui') ?? undefined,
+    numeroWhatsapp: pick(raw, 'numeroWhatsapp') ?? undefined,
     estado: toRequestStatus(pick(raw, 'estado')),
-    comentario: pick(raw, 'comentario', 'observacion'),
-    creadoEn: str(pick(raw, 'creadoEn', 'createdAt', 'fecha_solicitud'), new Date().toISOString()),
+    comentario: pick(raw, 'observaciones') ?? undefined,
+    requisitosPendientes: pick(raw, 'requisitosPendientes') ?? undefined,
+    creadoEn: str(pick(raw, 'fechaSolicitud'), new Date().toISOString()),
   };
 }
 
+const DOCUMENT_TYPE_LABEL: Record<string, string> = {
+  DUI_FRENTE: 'DUI (frente)',
+  DUI_REVERSO: 'DUI (reverso)',
+  COMPROBANTE_PROPIEDAD: 'Comprobante de propiedad',
+  OTRO: 'Otro',
+};
+
+/** DocumentoVerificacion del backend: son documentos del vendedor, no de una publicación. */
 export function toDocument(raw: Json): LegalDocument {
-  const prop = pick(raw, 'publicacion', 'propiedad');
-  const s = upper(pick(raw, 'estado', 'estadoRevision'), 'PENDIENTE');
+  const s = upper(pick(raw, 'estadoRevision', 'estado'), 'PENDIENTE');
   const estado: DocumentStatus = s.startsWith('APROB') ? 'APROBADO' : s.startsWith('RECHAZ') ? 'RECHAZADO' : 'PENDIENTE';
+  const tipo = str(pick(raw, 'tipoDocumento'), 'OTRO');
+  const ruta = str(pick(raw, 'rutaDocumento'));
   return {
-    id: str(pick(raw, 'id', 'id_documento')),
-    propiedadId: str(pick(raw, 'propiedadId', 'publicacionId', 'id_publicacion') ?? pick(prop, 'id')),
-    propiedadTitulo: str(pick(raw, 'propiedadTitulo') ?? pick(prop, 'titulo'), 'Propiedad'),
-    vendedorNombre: pick(raw, 'vendedorNombre') ?? pick(pick(raw, 'vendedor'), 'nombreCompleto', 'nombre'),
-    tipo: str(pick(raw, 'tipo', 'tipoDocumento', 'tipo_documento'), 'Documento'),
-    nombreArchivo: str(pick(raw, 'nombreArchivo', 'nombre_archivo', 'nombre'), 'archivo'),
-    url: pick(raw, 'url'),
+    id: str(pick(raw, 'idDocumento', 'id')),
+    propiedadId: '',
+    propiedadTitulo: DOCUMENT_TYPE_LABEL[tipo] ?? tipo,
+    vendedorNombre: pick(pick(raw, 'vendedor'), 'nombre'),
+    tipo: DOCUMENT_TYPE_LABEL[tipo] ?? tipo,
+    nombreArchivo: ruta.split('/').pop() || 'archivo',
     estado,
-    comentario: pick(raw, 'comentario', 'observacion'),
-    subidoEn: str(pick(raw, 'subidoEn', 'createdAt', 'fecha_subida'), new Date().toISOString()),
+    comentario: pick(raw, 'observaciones') ?? undefined,
+    subidoEn: str(pick(raw, 'fechaEnvio'), new Date().toISOString()),
   };
 }
 
+/** RegistroAuditoria del backend. */
 export function toAudit(raw: Json): AuditEntry {
-  const user = pick(raw, 'usuario', 'user');
+  const actor = pick(raw, 'actor');
+  const entidad = pick(raw, 'entidad');
+  const detalle = pick(raw, 'detalle');
+  const extra = detalle && Object.keys(detalle).length ? JSON.stringify(detalle) : '';
   return {
-    id: str(pick(raw, 'id', 'id_auditoria')),
-    fecha: str(pick(raw, 'fecha', 'createdAt', 'creadoEn'), new Date().toISOString()),
-    usuario: str(pick(raw, 'usuarioNombre') ?? pick(user, 'email', 'nombreCompleto', 'nombre') ?? pick(raw, 'usuarioId', 'id_usuario'), 'Sistema'),
-    accion: str(pick(raw, 'accion', 'action', 'evento')),
-    detalle: (() => {
-      const d = pick(raw, 'detalle', 'descripcion', 'datos', 'metadata');
-      return d === undefined ? undefined : typeof d === 'string' ? d : JSON.stringify(d);
-    })(),
+    id: str(pick(raw, 'idAuditoria', 'id')),
+    fecha: str(pick(raw, 'fecha'), new Date().toISOString()),
+    usuario: str(pick(actor, 'nombre') ?? pick(actor, 'idUsuario'), 'Sistema'),
+    accion: str(pick(raw, 'accion')),
+    detalle: [entidad ? `${entidad} #${pick(raw, 'idEntidad') ?? ''}` : '', extra].filter(Boolean).join(' ') || undefined,
   };
 }
 

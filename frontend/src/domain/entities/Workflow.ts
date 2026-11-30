@@ -34,13 +34,23 @@ export interface RoleChangeRequest {
   motivo: string;
   estado: RequestStatus;
   comentario?: string;
+  /** Datos que el ADMIN verifica antes de aprobar. */
+  dui?: string;
+  numeroWhatsapp?: string;
+  /** Requisitos que faltaban cuando el backend rechazó la solicitud. */
+  requisitosPendientes?: string;
   creadoEn: string;
 }
 
+/**
+ * Datos que pide el backend (POST /cambio-rol/solicitudes). Si cumplen los
+ * requisitos la solicitud queda PENDIENTE hasta que el ADMIN la aprueba.
+ */
 export interface RoleChangeInput {
-  nombreComercial: string;
+  /** Formato 00000000-0 */
+  dui: string;
   telefono: string;
-  motivo: string;
+  numeroWhatsapp?: string;
 }
 
 export type DocumentStatus = 'PENDIENTE' | 'APROBADO' | 'RECHAZADO';

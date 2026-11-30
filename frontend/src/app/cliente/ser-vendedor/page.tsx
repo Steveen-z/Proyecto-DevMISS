@@ -23,7 +23,7 @@ export default function BecomeSellerPage() {
 function BecomeSeller() {
   const { user, refresh } = useAuth();
   const { data, loading, reload } = useAsync(() => useCases.getMyRoleRequests.execute());
-  const [form, setForm] = useState({ nombreComercial: user?.nombreCompleto ?? '', telefono: user?.telefono ?? '', motivo: '' });
+  const [form, setForm] = useState({ dui: '', telefono: user?.telefono ?? '', numeroWhatsapp: '' });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -38,6 +38,7 @@ function BecomeSeller() {
     setSending(true);
     try {
       await useCases.requestSellerRole.execute(form);
+      // La solicitud queda PENDIENTE hasta que el administrador la revise.
       await reload();
     } catch (err) {
       if (err instanceof ValidationError) setErrors(err.fields);
@@ -56,7 +57,7 @@ function BecomeSeller() {
         </li>
         <li className={pending || last?.estado === 'APROBADA' ? 'is-done' : 'is-current'}>
           <strong>2. Envía tu solicitud</strong>
-          <span>Cuéntanos qué propiedades quieres vender.</span>
+          <span>Ingresa tu DUI y un teléfono de contacto.</span>
         </li>
         <li className={last?.estado === 'APROBADA' ? 'is-done' : pending ? 'is-current' : ''}>
           <strong>3. Revisión del administrador</strong>
@@ -69,7 +70,7 @@ function BecomeSeller() {
       ) : pending ? (
         <div className="panel">
           <h2 className="box-title">Tu solicitud está en revisión</h2>
-          <p className="muted">Enviada el {formatDate(pending.creadoEn)} como “{pending.nombreComercial}”.</p>
+          <p className="muted">Enviada el {formatDate(pending.creadoEn)} .</p>
           <StatusBadge value={pending.estado} label={REQUEST_STATUS_LABEL[pending.estado]} />
           <p className="small mt">
             Cuando el administrador la apruebe, vuelve a iniciar sesión o presiona el botón para actualizar tu rol.
@@ -82,25 +83,27 @@ function BecomeSeller() {
         <div className="panel">
           {last?.estado === 'RECHAZADA' && (
             <div className="alert alert--error">
-              Tu solicitud anterior fue rechazada{last.comentario ? `: ${last.comentario}` : '.'} Puedes enviar una nueva.
+              Tu solicitud anterior fue rechazada
+              {last.requisitosPendientes || last.comentario ? `: ${last.requisitosPendientes ?? last.comentario}` : '.'} Puedes
+              enviar una nueva.
             </div>
           )}
           {formError && <div className="alert alert--error">{formError}</div>}
           <form onSubmit={submit} noValidate className="form-grid form-grid--tight">
             <label className="field">
-              <span>Nombre o nombre comercial</span>
-              <input value={form.nombreComercial} onChange={(e) => setForm({ ...form, nombreComercial: e.target.value })} aria-invalid={!!errors.nombreComercial} />
-              {errors.nombreComercial && <small className="field-error">{errors.nombreComercial}</small>}
+              <span>DUI</span>
+              <input value={form.dui} placeholder="00000000-0" onChange={(e) => setForm({ ...form, dui: e.target.value })} aria-invalid={!!errors.dui} />
+              {errors.dui && <small className="field-error">{errors.dui}</small>}
             </label>
             <label className="field">
               <span>Teléfono de contacto</span>
               <input value={form.telefono} placeholder="0000-0000" onChange={(e) => setForm({ ...form, telefono: e.target.value })} aria-invalid={!!errors.telefono} />
               {errors.telefono && <small className="field-error">{errors.telefono}</small>}
             </label>
-            <label className="field field--full">
-              <span>¿Qué propiedades quieres vender?</span>
-              <textarea rows={4} value={form.motivo} placeholder="Ej. Tengo dos lotes en San Miguel y una casa en Usulután…" onChange={(e) => setForm({ ...form, motivo: e.target.value })} aria-invalid={!!errors.motivo} />
-              {errors.motivo && <small className="field-error">{errors.motivo}</small>}
+            <label className="field">
+              <span>WhatsApp (opcional)</span>
+              <input value={form.numeroWhatsapp} placeholder="Si lo dejas vacío se usa el teléfono" onChange={(e) => setForm({ ...form, numeroWhatsapp: e.target.value })} aria-invalid={!!errors.numeroWhatsapp} />
+              {errors.numeroWhatsapp && <small className="field-error">{errors.numeroWhatsapp}</small>}
             </label>
             <div className="field--full">
               <button className="btn btn--teal" disabled={sending}>

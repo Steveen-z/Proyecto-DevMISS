@@ -1,4 +1,5 @@
 import { Rol } from '../../../shared/domain/auth-user';
+import { BusinessRuleError } from '../../../shared/domain/errors';
 import { esDuiValido, esTelefonoValido } from '../../../shared/domain/validators';
 
 export type EstadoSolicitud = 'PENDIENTE' | 'APROBADA' | 'RECHAZADA';
@@ -25,6 +26,59 @@ export interface DatosVendedorSolicitados {
   numeroWhatsapp: string | null;
   /** Teléfono enviado en la solicitud para completar el perfil (null = se conserva el del perfil). */
   telefono?: string | null;
+}
+
+export type DecisionSolicitud = 'APROBADA' | 'RECHAZADA';
+
+/** Fila de la cola del administrador: la solicitud con los datos a verificar. */
+export interface SolicitudParaAdmin extends SolicitudCambioRol {
+  dui: string | null;
+  numeroWhatsapp: string | null;
+  telefono: string | null;
+  usuario: { idUsuario: number; nombreCompleto: string; correo: string; telefono: string | null; rol: Rol };
+}
+
+/** Lo mínimo para decidir una solicitud. */
+export interface SolicitudParaRevisar {
+  idSolicitud: number;
+  idUsuario: number;
+  estado: EstadoSolicitud;
+}
+
+const OBSERVACIONES_MAX = 1000;
+
+/** Valida la decisión del ADMIN: al rechazar, las observaciones son obligatorias (el usuario las recibe). */
+export function validarDecisionSolicitud(
+  solicitud: SolicitudParaRevisar,
+  decision: DecisionSolicitud,
+  observacionesEntrada?: string | null,
+): { estado: DecisionSolicitud; observaciones: string | null } {
+  if (solicitud.estado !== 'PENDIENTE') {
+    throw new BusinessRuleError(`La solicitud ya fue ${solicitud.estado === 'APROBADA' ? 'aprobada' : 'rechazada'}`);
+  }
+  const observaciones = observacionesEntrada?.trim() || null;
+  if (observaciones && observaciones.length > OBSERVACIONES_MAX) {
+    throw new BusinessRuleError(`Las observaciones no pueden superar ${OBSERVACIONES_MAX} caracteres`);
+  }
+  if (decision === 'RECHAZADA' && !observaciones) {
+    throw new BusinessRuleError('Indica el motivo del rechazo');
+  }
+  return { estado: decision, observaciones };
+}
+
+/** Notificación que recibe el usuario con la decisión. */
+export function avisoDecisionSolicitud(decision: DecisionSolicitud, observaciones: string | null) {
+  return decision === 'APROBADA'
+    ? {
+        tipo: 'SOLICITUD_ROL_APROBADA',
+        titulo: 'Ya eres vendedor',
+        mensaje: `Tu solicitud para vender fue aprobada. Ya puedes publicar tus propiedades.${observaciones ? ` Nota: ${observaciones}` : ''}`,
+      }
+    : {
+        tipo: 'SOLICITUD_ROL_RECHAZADA',
+        titulo: 'Tu solicitud para vender fue rechazada',
+        mensaje: `Motivo: ${observaciones}. Puedes corregir tus datos y enviar una nueva solicitud.`,
+      };
 }
 
 /**

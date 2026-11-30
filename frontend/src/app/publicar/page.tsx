@@ -3,7 +3,13 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { ValidationError } from '@/application/use-cases/propertyUseCases';
-import { PROPERTY_TYPE_LABEL, type GeoPoint, type PropertyType } from '@/domain/entities/Property';
+import {
+  OPERATION_LABEL,
+  PROPERTY_TYPE_LABEL,
+  type GeoPoint,
+  type OperationType,
+  type PropertyType,
+} from '@/domain/entities/Property';
 import { EL_SALVADOR_CENTER } from '@/domain/services/geo';
 import { useCases } from '@/infrastructure/di/container';
 import { RequireRole } from '@/presentation/components/layout/RequireRole';
@@ -15,12 +21,14 @@ import { errorMessage } from '@/presentation/utils/format';
 const EMPTY = {
   titulo: '',
   tipo: '' as PropertyType | '',
+  operacion: 'VENTA' as OperationType,
   precio: '',
   ubicacion: '',
   departamento: '',
   habitaciones: '',
   banos: '',
   areaM2: '',
+  areaConstruidaM2: '',
   descripcion: '',
   referencia: '',
 };
@@ -55,7 +63,7 @@ function PublishForm() {
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>,
   ) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
-  const needsRooms = form.tipo === 'CASA' || form.tipo === 'APARTAMENTO' || form.tipo === '';
+  const needsRooms = form.tipo === 'CASA';
   const mapCenter = centroDepartamento(form.departamento) ?? EL_SALVADOR_CENTER;
 
   async function onSubmit(e: React.FormEvent) {
@@ -75,10 +83,12 @@ function PublishForm() {
         titulo: form.titulo.trim(),
         descripcion: form.descripcion.trim(),
         tipo: form.tipo as PropertyType,
+        operacion: form.operacion,
         precio: Number(form.precio.replace(/[$,\s]/g, '')),
         habitaciones: form.habitaciones ? Number(form.habitaciones) : undefined,
         banos: form.banos ? Number(form.banos) : undefined,
         areaM2: form.areaM2 ? Number(form.areaM2) : undefined,
+        areaConstruidaM2: form.areaConstruidaM2 ? Number(form.areaConstruidaM2) : undefined,
         imagenes: files,
         documento: documento ?? undefined,
         ubicacion: {
@@ -106,7 +116,7 @@ function PublishForm() {
     <div className="container section">
       <div className="panel panel--wide">
         <h1 className="page-title">Publica tu propiedad</h1>
-        <p className="muted">Completa los datos para que otros puedan encontrarla. Tu publicación será revisada por un administrador antes de aparecer en el catálogo.</p>
+        <p className="muted">Completa los datos para que otros puedan encontrarla. Tu publicación aparece en el catálogo en cuanto la publicas; un administrador puede retirarla si no cumple las normas.</p>
 
         {formError && <div className="alert alert--error">{formError}</div>}
         {Object.keys(errors).length > 0 && (
@@ -124,7 +134,7 @@ function PublishForm() {
             <label className="field">
               <span>Tipo de propiedad</span>
               <select value={form.tipo} onChange={set('tipo')} aria-invalid={!!errors.tipo}>
-                <option value="">Casa / Apartamento / Terreno / Lote</option>
+                <option value="">Casa / Terreno / Lote</option>
                 {(Object.keys(PROPERTY_TYPE_LABEL) as PropertyType[]).map((t) => (
                   <option key={t} value={t}>
                     {PROPERTY_TYPE_LABEL[t]}
@@ -132,6 +142,18 @@ function PublishForm() {
                 ))}
               </select>
               {err('tipo')}
+            </label>
+
+            <label className="field">
+              <span>Operación</span>
+              <select value={form.operacion} onChange={set('operacion')} aria-invalid={!!errors.operacion}>
+                {(Object.keys(OPERATION_LABEL) as OperationType[]).map((o) => (
+                  <option key={o} value={o}>
+                    {OPERATION_LABEL[o]}
+                  </option>
+                ))}
+              </select>
+              {err('operacion')}
             </label>
 
             <label className="field">
@@ -176,12 +198,18 @@ function PublishForm() {
                   <input type="number" min={0} placeholder="Cantidad" value={form.banos} onChange={set('banos')} aria-invalid={!!errors.banos} />
                   {err('banos')}
                 </label>
+                <label className="field">
+                  <span>Área construida (m²)</span>
+                  <input type="number" min={0} placeholder="Ej. 120" value={form.areaConstruidaM2} onChange={set('areaConstruidaM2')} aria-invalid={!!errors.areaConstruidaM2} />
+                  {err('areaConstruidaM2')}
+                </label>
               </>
             )}
 
             <label className="field">
-              <span>Área (m²)</span>
-              <input type="number" min={0} placeholder="Opcional" value={form.areaM2} onChange={set('areaM2')} />
+              <span>Área del terreno (m²)</span>
+              <input type="number" min={0} placeholder="Ej. 200" value={form.areaM2} onChange={set('areaM2')} aria-invalid={!!errors.areaM2} />
+              {err('areaM2')}
             </label>
 
             <label className="field">
@@ -191,7 +219,8 @@ function PublishForm() {
 
             <label className="field field--full">
               <span>Descripción</span>
-              <textarea rows={3} placeholder="Describe la propiedad: espacios, servicios, estado…" value={form.descripcion} onChange={set('descripcion')} />
+              <textarea rows={3} placeholder="Describe la propiedad: espacios, servicios, estado…" value={form.descripcion} onChange={set('descripcion')} aria-invalid={!!errors.descripcion} />
+              {err('descripcion')}
             </label>
           </div>
 
