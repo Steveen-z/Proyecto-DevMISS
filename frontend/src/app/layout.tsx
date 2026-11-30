@@ -22,7 +22,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <footer className="footer">
             <div className="footer__inner">
               <span>© {new Date().getFullYear()} MB InmobiSV · Compra y venta de propiedades en El Salvador</span>
-              <nav className="footer__links" aria-label="Pie de página">
+              <nav
+                className="footer__links"
+                aria-label="Pie de página"
+                style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '22px' }}
+              >
                 <Link href="/comprar">Comprar</Link>
                 <Link href="/vender">Vender</Link>
                 <Link href="/lotes-y-terrenos">Lotes y Terrenos</Link>

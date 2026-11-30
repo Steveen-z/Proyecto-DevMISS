@@ -5,16 +5,16 @@
    ========================================================== */
 :root {
   /* Marca (según las pantallas de referencia) */
-  --plum-950: #15132e;
-  --plum-900: #1d1b3f; /* encabezado azul marino */
-  --plum-800: #2b2860;
+  --plum-950: #23e0c7;
+  --plum-900: #4540a5; /* encabezado azul marino */
+  --plum-800: #554fb8;
   --plum-600: #4b4791;
   --plum-100: #e6e5f3;
   --plum-50: #f3f3fa;
   /* Acción: turquesa */
-  --jade-700: #0d6f69;
-  --jade-600: #12857e;
-  --jade-500: #19a198;
+  --jade-700: #49c4bb; /*click Buscar*/
+  --jade-600: #2ea39b; /*Buscar, disponible*/
+  --jade-500: #19a198; /*pantalla de donde estas*/
   --jade-50: #e5f4f2;
   /* Detalle */
   --champagne: #f0c36a;
@@ -2307,9 +2307,20 @@ body {
 /* ---------- Banner turquesa ---------- */
 .role-banner {
   margin-top: -64px;
-  background: linear-gradient(100deg, #0f7d77 0%, #136b78 55%, #1c5470 100%);
+  background: linear-gradient(100deg, #3f3699 0%, #4a40a8 55%, #5b4fc0 100%);
   border: 0;
   color: var(--white);
+}
+
+.role-banner .btn--dark {
+  background: var(--jade-600);
+  border-color: var(--jade-600);
+  color: var(--white);
+}
+
+.role-banner .btn--dark:hover {
+  background: var(--jade-700);
+  border-color: var(--jade-700);
 }
 
 .role-banner h2 {
@@ -2833,18 +2844,19 @@ body {
 
 /* ---------- Pie ---------- */
 .footer {
-  background: var(--white);
-  border-top: 1px solid var(--line);
-  color: var(--stone);
+  background: var(--plum-900);
+  border-top: 0;
+  color: rgba(255, 255, 255, 0.75);
+  margin-top: 0;
 }
 
-.footer__links {
-  display: flex;
-  gap: 18px;
+.footer__links a {
+  color: rgba(255, 255, 255, 0.85);
+  gap: 0px;
 }
 
 .footer__links a:hover {
-  color: var(--jade-600);
+  color: var(--jade-500);
 }
 
 /* ---------- Adaptable ---------- */

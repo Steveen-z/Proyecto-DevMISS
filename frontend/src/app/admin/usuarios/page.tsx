@@ -66,7 +66,7 @@ function Users() {
                   {ROLE_LABEL[r]}
                 </option>
               ))}
-            </select>
+            </select> 
           </div>
 
           <div className="table-wrap">

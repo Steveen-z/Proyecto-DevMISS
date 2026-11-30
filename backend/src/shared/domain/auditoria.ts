@@ -12,10 +12,8 @@ export type AccionAuditoria = (typeof ACCIONES_AUDITORIA)[number];
 export const ENTIDADES_AUDITORIA = ['USUARIO', 'PUBLICACION', 'DOCUMENTO'] as const;
 export type EntidadAuditoria = (typeof ENTIDADES_AUDITORIA)[number];
 
-/**
- * Registro a insertar. Lo escribe el repositorio del caso de uso DENTRO de la misma
- * transacción que la acción: si una falla, fallan las dos.
- */
+/**Registro a insertar*/
+
 export interface NuevaAuditoria {
   idActor: number;
   accion: AccionAuditoria;
