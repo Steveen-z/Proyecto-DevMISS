@@ -56,7 +56,7 @@ export class AdminPublicacionesController {
     return this.listar.execute(q);
   }
 
-  /** RECHAZAR (ACTIVA|PAUSADA -> RECHAZADA, motivo obligatorio) o RESTAURAR (RECHAZADA -> PAUSADA). */
+  /** APROBAR (PENDIENTE -> ACTIVA), RECHAZAR (PENDIENTE|ACTIVA|PAUSADA -> RECHAZADA, motivo obligatorio) o RESTAURAR (RECHAZADA -> PAUSADA). */
   @Patch(':id/moderacion')
   moderacion(@Param('id', ParseIdPipe) id: number, @Body() dto: ModerarPublicacionDto, @CurrentUser() actor: AuthUser) {
     return this.moderar.execute({ actor, idPublicacion: id, accion: dto.accion, motivo: dto.motivo });

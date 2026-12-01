@@ -92,6 +92,12 @@ export class FiltroPublicacionesDto extends PaginationQueryDto {
   orden: (typeof ORDENES)[number] = 'RECIENTES';
 }
 
+/** GET /publicaciones/:id - `puntosInteres=false` evita consultar el servicio externo de mapas. */
+export class DetalleQueryDto {
+  @IsOptional() @IsIn(['true', 'false'])
+  puntosInteres?: 'true' | 'false';
+}
+
 export class MisPublicacionesQueryDto extends PaginationQueryDto {
   @IsOptional() @IsIn(ESTADOS)
   estado?: (typeof ESTADOS)[number];

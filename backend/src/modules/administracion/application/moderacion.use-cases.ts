@@ -23,7 +23,7 @@ export class ListarPublicacionesAdminUseCase {
   }
 }
 
-/** ADMIN rechaza (con motivo) o restaura una publicación; el vendedor recibe un aviso. */
+/** ADMIN aprueba, rechaza (con motivo) o restaura una publicación; el vendedor recibe un aviso. */
 @Injectable()
 export class ModerarPublicacionUseCase {
   private readonly logger = new Logger('Administracion');
@@ -40,13 +40,19 @@ export class ModerarPublicacionUseCase {
     if (!pub) throw new NotFoundError('La publicación no existe');
     const decision = calcularModeracion(input.accion, pub.estado, input.motivo);
 
+    const accionAuditoria = ({
+      APROBAR: 'PUBLICACION_APROBADA',
+      RECHAZAR: 'PUBLICACION_RECHAZADA',
+      RESTAURAR: 'PUBLICACION_RESTAURADA',
+    } as const)[input.accion];
+
     const resultado = await this.repo.moderar(
       pub.idPublicacion,
       decision,
       { idUsuario: pub.idUsuarioVendedor, ...avisoModeracion(input.accion, pub.titulo, decision.motivo) },
       {
         idActor: input.actor.idUsuario,
-        accion: input.accion === 'RECHAZAR' ? 'PUBLICACION_RECHAZADA' : 'PUBLICACION_RESTAURADA',
+        accion: accionAuditoria,
         entidad: 'PUBLICACION',
         idEntidad: pub.idPublicacion,
         detalle: { motivo: decision.motivo, estadoAnterior: pub.estado, estadoNuevo: decision.hacia },
@@ -59,7 +65,7 @@ export class ModerarPublicacionUseCase {
 
     this.logger.warn(
       JSON.stringify({
-        evento: input.accion === 'RECHAZAR' ? 'publicacion_rechazada' : 'publicacion_restaurada',
+        evento: accionAuditoria.toLowerCase(),
         actor: input.actor.idUsuario,
         publicacion: pub.idPublicacion,
         motivo: decision.motivo,

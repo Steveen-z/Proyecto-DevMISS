@@ -15,6 +15,8 @@ interface RespuestaOverpass {
 }
 
 const TTL_CACHE_MS = 60 * 60 * 1000;
+/** Si Overpass falla, no se reintenta para la misma zona durante este tiempo (evita esperar el timeout en cada visita). */
+const TTL_FALLO_MS = 2 * 60 * 1000;
 const MAX_ENTRADAS_CACHE = 500;
 const TIMEOUT_MS = 6000;
 const MAX_PUNTOS = 40;
@@ -39,7 +41,7 @@ const CATEGORIAS_SHOP = new Set(['supermarket', 'convenience', 'mall']);
 @Injectable()
 export class OverpassServicioMapas implements ServicioMapas {
   private readonly logger = new Logger(OverpassServicioMapas.name);
-  private readonly cache = new Map<string, { expira: number; puntos: PuntoInteres[] }>();
+  private readonly cache = new Map<string, { expira: number; puntos: PuntoInteres[] | null }>();
 
   constructor(private readonly config: ConfigService) {}
 
@@ -82,6 +84,7 @@ export class OverpassServicioMapas implements ServicioMapas {
       return puntos;
     } catch (error) {
       this.logger.warn(`Puntos de interés no disponibles: ${error instanceof Error ? error.message : String(error)}`);
+      this.guardarEnCache(clave, null, TTL_FALLO_MS);
       return null;
     }
   }
@@ -122,11 +125,11 @@ export class OverpassServicioMapas implements ServicioMapas {
     return null;
   }
 
-  private guardarEnCache(clave: string, puntos: PuntoInteres[]): void {
+  private guardarEnCache(clave: string, puntos: PuntoInteres[] | null, ttlMs = TTL_CACHE_MS): void {
     if (this.cache.size >= MAX_ENTRADAS_CACHE) {
       const masAntigua = this.cache.keys().next().value;
       if (masAntigua !== undefined) this.cache.delete(masAntigua);
     }
-    this.cache.set(clave, { expira: Date.now() + TTL_CACHE_MS, puntos });
+    this.cache.set(clave, { expira: Date.now() + ttlMs, puntos });
   }
 }

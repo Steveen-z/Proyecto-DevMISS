@@ -70,7 +70,8 @@ export class PrismaPublicacionRepository implements PublicacionRepository {
           tipoPropiedad: datos.tipoPropiedad,
           ...(datos.casa ?? {}),
           precio: datos.precio,
-          estado: 'ACTIVA',
+          // Queda en revisión hasta que un administrador la apruebe.
+          estado: 'PENDIENTE',
           terreno: { create: { ...terreno, ubicacion: { create: { ...ubicacion } } } },
           fotografias: {
             create: datos.fotografias.map((f, i) => ({

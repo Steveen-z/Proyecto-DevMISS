@@ -16,7 +16,9 @@ import {
   FindNearbyProperties,
   FindPropertiesInMapArea,
   GetMyProperties,
+  CompareProperties,
   GetPropertyDetail,
+  GetWhatsAppLink,
   PublishProperty,
   SearchProperties,
 } from '@/application/use-cases/propertyUseCases';
@@ -65,6 +67,8 @@ export const useCases = {
   // Público
   searchProperties: new SearchProperties(propertyRepo),
   getPropertyDetail: new GetPropertyDetail(propertyRepo),
+  getWhatsAppLink: new GetWhatsAppLink(propertyRepo),
+  compareProperties: new CompareProperties(propertyRepo),
   findNearby: new FindNearbyProperties(propertyRepo),
   findInMapArea: new FindPropertiesInMapArea(propertyRepo),
   // Sesión

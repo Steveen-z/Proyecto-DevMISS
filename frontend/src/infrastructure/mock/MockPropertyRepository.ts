@@ -7,8 +7,10 @@ import type {
   PropertyFilters,
   PropertyStatus,
 } from '@/domain/entities/Property';
+import type { ComparedProperty, Comparison, ComparisonSummary } from '@/domain/entities/Comparison';
 import type { PropertyRepository } from '@/domain/repositories/PropertyRepository';
 import { distanceKm, isInsideBounds } from '@/domain/services/geo';
+import { whatsAppLink } from '@/domain/services/phone';
 import { currentUser, db, delay, log, newId, requireUser, save } from './MockDb';
 
 const normalize = (s: string) =>
@@ -67,6 +69,68 @@ export class MockPropertyRepository implements PropertyRepository {
     return vendedor?.whatsappVerificado
       ? { ...p, vendedorTelefono: vendedor.telefono, vendedorWhatsapp: true }
       : { ...p, vendedorTelefono: undefined, vendedorWhatsapp: false };
+  }
+
+  /** Igual que el backend: wa.me con el número del vendedor; nunca a uno mismo. */
+  async whatsappLink(id: string): Promise<string> {
+    await delay(150);
+    const u = requireUser();
+    const p = db().properties.find((x) => x.id === id);
+    if (!p) throw new Error('La publicación no está disponible');
+    if (u.id === p.vendedorId) throw new Error('No puedes contactarte a ti mismo por tu propia publicación');
+    const vendedor = db().users.find((x) => x.id === p.vendedorId);
+    if (!vendedor?.telefono) throw new Error('El contacto del vendedor no está disponible');
+    return whatsAppLink(vendedor.telefono, `Hola, me interesa tu publicación "${p.titulo}" (ref. ${p.id}) en InmobiSV.`);
+  }
+
+  /** Misma lógica que el backend (P12): 2 a 4 propiedades del mismo tipo y operación. */
+  async compare(ids: string[]): Promise<Comparison> {
+    await delay(200);
+    requireUser();
+    const unicos = [...new Set(ids)];
+    if (unicos.length < 2 || unicos.length > 4) throw new Error('Selecciona de 2 a 4 propiedades para comparar');
+    const props = unicos.map((id) => db().properties.find((p) => p.id === id));
+    if (props.some((p) => !p)) throw new Error('Algunas propiedades ya no están disponibles');
+    const list = props as Property[];
+    if (new Set(list.map((p) => p.tipo)).size > 1) throw new Error('Solo se comparan propiedades del mismo tipo');
+    if (new Set(list.map((p) => p.operacion ?? 'VENTA')).size > 1) throw new Error('Solo se comparan propiedades con la misma operación');
+
+    const propiedades: ComparedProperty[] = list.map((p) => {
+      const areaM2 = p.areaM2 ?? 0;
+      return {
+        id: p.id,
+        titulo: p.titulo,
+        tipo: p.tipo,
+        operacion: p.operacion ?? 'VENTA',
+        precio: p.precio,
+        precioPorM2: areaM2 ? Math.round((p.precio / areaM2) * 100) / 100 : 0,
+        areaM2,
+        habitaciones: p.habitaciones,
+        banos: p.banos,
+        areaConstruidaM2: p.areaConstruidaM2,
+        departamento: p.ubicacion.departamento,
+        municipio: p.ubicacion.municipio,
+        imagen: p.imagenes[0],
+        disponible: p.moderacion === 'APROBADA' && p.estado === 'DISPONIBLE',
+      };
+    });
+    const disponibles = propiedades.filter((p) => p.disponible);
+    const mejor = (f: (p: ComparedProperty) => number, dir: 1 | -1) =>
+      disponibles.reduce((a, b) => (f(b) * dir < f(a) * dir ? b : a)).id;
+    const resumen: ComparisonSummary | null = disponibles.length
+      ? {
+          menorPrecio: mejor((p) => p.precio, 1),
+          mayorArea: mejor((p) => p.areaM2, -1),
+          menorPrecioPorM2: mejor((p) => p.precioPorM2, 1),
+          ...(list[0].tipo === 'CASA'
+            ? {
+                masHabitaciones: mejor((p) => p.habitaciones ?? 0, -1),
+                mayorAreaConstruida: mejor((p) => p.areaConstruidaM2 ?? 0, -1),
+              }
+            : {}),
+        }
+      : null;
+    return { propiedades, resumen };
   }
 
   async findNearby(q: NearbyQuery): Promise<Property[]> {

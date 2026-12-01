@@ -44,8 +44,8 @@ export class PublicacionesAdminQueryDto extends PaginationQueryDto {
 }
 
 export class ModerarPublicacionDto {
-  @IsIn(['RECHAZAR', 'RESTAURAR'])
-  accion!: 'RECHAZAR' | 'RESTAURAR';
+  @IsIn(['APROBAR', 'RECHAZAR', 'RESTAURAR'])
+  accion!: 'APROBAR' | 'RECHAZAR' | 'RESTAURAR';
 
   /** Obligatorio al rechazar (422 si falta); el vendedor lo recibe en una notificación. */
   @IsOptional() @Transform(recortar) @IsString() @MaxLength(1000)

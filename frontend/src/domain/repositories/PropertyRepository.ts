@@ -1,3 +1,4 @@
+import type { Comparison } from '../entities/Comparison';
 import type {
   CreatePropertyInput,
   MapBounds,
@@ -16,7 +17,11 @@ export interface PropertyRepository {
   /** Catálogo público: sólo publicaciones aprobadas. */
   findAll(filters: PropertyFilters): Promise<Paginated<Property>>;
   findById(id: string): Promise<Property | null>;
+  /** Enlace wa.me para escribir al vendedor (requiere sesión; el número no viaja en el detalle). */
+  whatsappLink(id: string): Promise<string>;
   findNearby(query: NearbyQuery): Promise<Property[]>;
+  /** P12: compara de 2 a 4 propiedades lado a lado (requiere sesión). */
+  compare(ids: string[]): Promise<Comparison>;
   findInBounds(bounds: MapBounds, filters?: PropertyFilters): Promise<Property[]>;
   /** VENDEDOR: sus publicaciones en cualquier estado de moderación. */
   findMine(): Promise<Property[]>;

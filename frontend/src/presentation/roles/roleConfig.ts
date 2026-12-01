@@ -44,10 +44,9 @@ export const ROLE_UI: Record<UserRole, RoleUI> = {
     activityTitle: 'Mi actividad',
     activity: [
       { href: '/cliente/guardadas', label: 'Propiedades guardadas', icon: 'heart' },
-      { href: '/cliente/consultas', label: 'Consultas y mensajes', icon: 'chat' },
       { href: '/cliente/ser-vendedor', label: 'Quiero vender', icon: 'store' },
     ],
-    detailHint: 'Escribe al vendedor para resolver dudas o agendar una visita.',
+    detailHint: 'Chatea con el vendedor por WhatsApp para resolver dudas o agendar una visita.',
   },
   VENDEDOR: {
     label: 'Vendedor',
@@ -58,10 +57,9 @@ export const ROLE_UI: Record<UserRole, RoleUI> = {
     activityTitle: 'Mis ventas',
     activity: [
       { href: '/vendedor/publicaciones', label: 'Mis publicaciones', icon: 'list' },
-      { href: '/vendedor/consultas', label: 'Consultas de compradores', icon: 'chat' },
       { href: '/cliente/guardadas', label: 'Propiedades guardadas', icon: 'heart' },
     ],
-    detailHint: 'Como vendedor puedes ver el estado de tus propias publicaciones.',
+    detailHint: 'Como vendedor puedes comprar propiedades de otros vendedores y ver el estado de las tuyas.',
   },
   ADMIN: {
     label: 'Administrador',

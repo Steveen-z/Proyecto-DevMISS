@@ -1,3 +1,4 @@
+import { aNumeroWhatsApp } from '../../../shared/domain/validators';
 import { Publicacion } from '../domain/publicacion';
 
 /**
@@ -42,8 +43,12 @@ export function construirVistaDetalle(publicacion: Publicacion, privilegiado: bo
     fotografias: publicacion.fotografias,
     vendedor: {
       idVendedor: vendedor.idVendedor,
+      // Permite al frontend saber si quien mira es el dueño (un vendedor no compra lo suyo).
+      idUsuario: vendedor.idUsuario,
       nombre: vendedor.nombre,
       verificado: vendedor.estadoVerificacion === 'VERIFICADO',
+      // Solo si se puede contactar; el número se pide a GET /publicaciones/:id/whatsapp.
+      tieneWhatsapp: (aNumeroWhatsApp(vendedor.numeroWhatsapp) ?? aNumeroWhatsApp(vendedor.telefono)) !== null,
     },
   };
 }

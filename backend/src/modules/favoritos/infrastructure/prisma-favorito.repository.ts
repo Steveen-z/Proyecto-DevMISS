@@ -11,9 +11,11 @@ export class PrismaFavoritoRepository implements FavoritoRepository {
   async obtenerPublicacion(idPublicacion: number): Promise<PublicacionParaFavorito | null> {
     const row = await this.prisma.publicacion.findUnique({
       where: { id: big(idPublicacion) },
-      select: { id: true, estado: true, precio: true },
+      select: { id: true, estado: true, precio: true, idVendedor: true },
     });
-    return row ? { idPublicacion: num(row.id), estado: row.estado, precio: dec(row.precio) } : null;
+    return row
+      ? { idPublicacion: num(row.id), estado: row.estado, precio: dec(row.precio), idVendedor: num(row.idVendedor) }
+      : null;
   }
 
   async existe(idCliente: number, idPublicacion: number): Promise<boolean> {

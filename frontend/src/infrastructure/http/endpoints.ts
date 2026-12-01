@@ -42,6 +42,9 @@ export const endpoints = {
     create: '/cambio-rol/solicitudes', // POST (CLIENTE)
     mine: '/cambio-rol/solicitudes', // GET
   },
+  comparisons: {
+    create: '/comparaciones', // POST { idsPublicaciones } (2 a 4, mismo tipo y operación)
+  },
   favorites: {
     list: '/favoritos',
     toggle: (id: string) => `/favoritos/${enc(id)}/alternar`,

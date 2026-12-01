@@ -35,6 +35,9 @@ import {
   SolicitudParaRevisar,
 } from '../src/modules/cambio-rol/domain/solicitud-cambio-rol';
 import { NuevaAuditoria } from '../src/shared/domain/auditoria';
+import { AlternarFavoritoUseCase } from '../src/modules/favoritos/application/favoritos.use-cases';
+import { FavoritoRepository } from '../src/modules/favoritos/domain/favorito.repository';
+import { PublicacionParaFavorito } from '../src/modules/favoritos/domain/favorito';
 import { ActualizarPrecioUseCase } from '../src/modules/publicaciones/application/actualizar-precio.use-case';
 import { EstadoPublicacion, Publicacion } from '../src/modules/publicaciones/domain/publicacion';
 import { AvisoCambioPrecio, PublicacionRepository } from '../src/modules/publicaciones/domain/publicacion.repository';
@@ -664,5 +667,41 @@ describe('P12 - CrearComparacionUseCase', () => {
   it('usuario sin perfil de cliente -> 403', async () => {
     const uc = new CrearComparacionUseCase(new ComparacionesEnMemoria(base));
     await rechaza(uc.execute({ user: { ...clienteUser, idCliente: null }, idsPublicaciones: [1, 2] }), ForbiddenError);
+  });
+});
+
+// ============================================================ Vendedor como comprador
+
+class FavoritosEnMemoria implements FavoritoRepository {
+  guardados = new Set<string>();
+  constructor(private pub: PublicacionParaFavorito | null) {}
+  async obtenerPublicacion() {
+    return this.pub;
+  }
+  async existe(idCliente: number, idPublicacion: number) {
+    return this.guardados.has(`${idCliente}:${idPublicacion}`);
+  }
+  async crear(idCliente: number, idPublicacion: number) {
+    this.guardados.add(`${idCliente}:${idPublicacion}`);
+  }
+  async eliminar(idCliente: number, idPublicacion: number) {
+    return this.guardados.delete(`${idCliente}:${idPublicacion}`);
+  }
+  async listar() {
+    return [];
+  }
+}
+
+describe('P10 - AlternarFavoritoUseCase (vendedor que compra)', () => {
+  const vendedor: AuthUser = { idUsuario: 9, idSesion: 1, nombreCompleto: 'V', correo: 'v@x.sv', rol: 'VENDEDOR', idCliente: 90, idVendedor: 5 };
+  const pub = (idVendedor: number): PublicacionParaFavorito => ({ idPublicacion: 3, estado: 'ACTIVA', precio: 1000, idVendedor });
+
+  it('un vendedor puede guardar la publicación de otro vendedor', async () => {
+    const r = await new AlternarFavoritoUseCase(new FavoritosEnMemoria(pub(6))).execute({ user: vendedor, idPublicacion: 3 });
+    assert.equal(r.agregado, true);
+  });
+
+  it('no puede guardar su propia publicación (422)', async () => {
+    await rechaza(new AlternarFavoritoUseCase(new FavoritosEnMemoria(pub(5))).execute({ user: vendedor, idPublicacion: 3 }), BusinessRuleError);
   });
 });

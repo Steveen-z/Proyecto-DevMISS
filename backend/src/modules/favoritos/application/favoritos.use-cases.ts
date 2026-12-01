@@ -31,6 +31,10 @@ export class AlternarFavoritoUseCase {
       return { agregado: false, precioAlGuardar: null };
     }
 
+    // Un vendedor también compra, pero no puede guardar sus propias publicaciones.
+    if (input.user.idVendedor !== null && input.user.idVendedor === publicacion.idVendedor) {
+      throw new BusinessRuleError('No puedes guardar tu propia publicación');
+    }
     if (publicacion.estado !== 'ACTIVA') {
       throw new BusinessRuleError('Solo se pueden guardar publicaciones activas');
     }

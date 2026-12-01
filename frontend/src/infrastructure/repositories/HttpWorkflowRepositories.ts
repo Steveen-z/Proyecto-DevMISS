@@ -73,13 +73,13 @@ export class HttpAdminRepository implements AdminRepository {
   }
 
   /**
-   * El backend publica al instante y el admin modera después:
-   * RECHAZADA -> RECHAZAR (motivo obligatorio); APROBADA -> RESTAURAR (vuelve a PAUSADA).
+   * Toda publicación nueva queda PENDIENTE hasta que el admin decide:
+   * APROBADA -> APROBAR (PENDIENTE -> ACTIVA); RECHAZADA -> RECHAZAR (motivo obligatorio).
    */
   async moderate(id: string, decision: 'APROBADA' | 'RECHAZADA', motivo?: string): Promise<void> {
     await apiRequest(endpoints.admin.moderate(id), {
       method: 'PATCH',
-      body: { accion: decision === 'RECHAZADA' ? 'RECHAZAR' : 'RESTAURAR', ...(motivo ? { motivo } : {}) },
+      body: { accion: decision === 'RECHAZADA' ? 'RECHAZAR' : 'APROBAR', ...(motivo ? { motivo } : {}) },
     });
   }
 

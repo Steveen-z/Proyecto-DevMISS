@@ -10,6 +10,7 @@ import type {
   PropertyStatus,
   PropertyType,
 } from '@/domain/entities/Property';
+import type { Comparison } from '@/domain/entities/Comparison';
 import { normalizeRole, type AuthSession, type User } from '@/domain/entities/User';
 import type {
   AuditEntry,
@@ -112,10 +113,11 @@ export function toProperty(raw: Json): Property {
       colonia: pick(loc, 'distrito'),
       direccion: pick(loc, 'direccionDetalle'),
     },
-    vendedorId: pick(vendedor, 'idVendedor')?.toString() ?? pick(raw, 'idVendedor')?.toString(),
+    // Id de USUARIO del vendedor (se compara con user.id); el idVendedor es otro identificador.
+    vendedorId: pick(vendedor, 'idUsuario')?.toString(),
     vendedorNombre: pick(vendedor, 'nombre'),
     vendedorTelefono: pick(raw, 'vendedorTelefono') ?? pick(vendedor, 'telefono'),
-    vendedorWhatsapp: Boolean(pick(raw, 'vendedorWhatsapp') ?? pick(vendedor, 'whatsappVerificado', 'whatsapp_verificado')),
+    vendedorWhatsapp: Boolean(pick(vendedor, 'tieneWhatsapp') ?? pick(raw, 'vendedorWhatsapp')),
     creadoEn: pick(raw, 'fechaPublicacion'),
   };
 }
@@ -232,3 +234,44 @@ export function toAudit(raw: Json): AuditEntry {
 }
 
 export const mapList = <T>(raw: Json, fn: (r: Json) => T): T[] => listOf(raw).map(fn);
+
+/** Respuesta de POST /comparaciones -> { terrenos: [...], resumen: { menorPrecio: id, ... } }. */
+export function toComparison(raw: Json): Comparison {
+  const idOf = (v: unknown) => (v === undefined || v === null ? undefined : String(v));
+  const r = pick(raw, 'resumen');
+  return {
+    propiedades: listOf(pick(raw, 'terrenos', 'propiedades') ?? []).map((t: Json) => {
+      const op = upper(pick(t, 'tipoOperacion'), 'VENTA');
+      const img = pick(t, 'portadaUrl');
+      return {
+        id: str(pick(t, 'idPublicacion', 'id')),
+        titulo: str(pick(t, 'titulo'), 'Propiedad'),
+        tipo: toPropertyType(pick(t, 'tipoPropiedad')),
+        operacion: op === 'RENTA' ? 'RENTA' : 'VENTA',
+        precio: num(pick(t, 'precio')) ?? 0,
+        precioPorM2: num(pick(t, 'precioPorM2')) ?? 0,
+        areaM2: num(pick(t, 'areaM2')) ?? 0,
+        largoM: num(pick(t, 'largoM')),
+        anchoM: num(pick(t, 'anchoM')),
+        habitaciones: num(pick(t, 'habitaciones')),
+        banos: num(pick(t, 'banos')),
+        areaConstruidaM2: num(pick(t, 'areaConstruidaM2')),
+        tipoTerreno: pick(t, 'tipoTerreno') ?? undefined,
+        caracteristicas: pick(t, 'caracteristicas') ?? undefined,
+        departamento: str(pick(t, 'departamento')),
+        municipio: str(pick(t, 'municipio')),
+        imagen: img ? absoluteUrl(String(img)) : undefined,
+        disponible: pick(t, 'disponible') !== false,
+      };
+    }),
+    resumen: r
+      ? {
+          menorPrecio: idOf(pick(r, 'menorPrecio')),
+          mayorArea: idOf(pick(r, 'mayorArea')),
+          menorPrecioPorM2: idOf(pick(r, 'menorPrecioPorM2')),
+          masHabitaciones: idOf(pick(r, 'masHabitaciones')),
+          mayorAreaConstruida: idOf(pick(r, 'mayorAreaConstruida')),
+        }
+      : null,
+  };
+}

@@ -10,7 +10,7 @@ import {
   type Property,
   type PropertyFilters,
 } from '@/domain/entities/Property';
-import { can } from '@/domain/services/permissions';
+import { can, esPropia } from '@/domain/services/permissions';
 import { useCases } from '@/infrastructure/di/container';
 import { useAuth } from '@/presentation/context/AuthContext';
 import { centroDepartamento } from '@/presentation/data/elSalvador';
@@ -102,7 +102,7 @@ export function PropertyExplorer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialFilters]);
 
-  // Guardar favoritos: clientes. Visitantes van a iniciar sesión. Vendedor/admin no lo usan.
+  // Guardar favoritos: clientes y vendedores (no sus propias publicaciones). Visitantes van a iniciar sesión.
   const favHandler = !user
     ? () => {
         window.location.href = `/login?next=${encodeURIComponent(window.location.pathname)}`;
@@ -178,7 +178,7 @@ export function PropertyExplorer({
 
   const mapCenter = centroDepartamento(filters.departamento);
   const cards = (list: Property[]) =>
-    list.map((p) => <PropertyCard key={p.id} property={p} favorite={fav.isFavorite(p.id)} onToggleFavorite={favHandler} />);
+    list.map((p) => <PropertyCard key={p.id} property={p} favorite={fav.isFavorite(p.id)} onToggleFavorite={esPropia(user, p) ? undefined : favHandler} />);
 
   return (
     <section className="container section" id="propiedades">

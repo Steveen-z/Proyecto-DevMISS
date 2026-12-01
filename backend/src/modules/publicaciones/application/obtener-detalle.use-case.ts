@@ -16,13 +16,14 @@ export class ObtenerDetalleUseCase {
     @Inject(SERVICIO_MAPAS) private readonly mapas: ServicioMapas,
   ) {}
 
-  async execute(idPublicacion: number, user?: AuthUser) {
+  async execute(idPublicacion: number, user?: AuthUser, opciones: { puntosInteres?: boolean } = {}) {
     const { publicacion, privilegiado } = await cargarPublicacionVisible(this.repo, idPublicacion, user);
     const { latitudPublica, longitudPublica } = publicacion.ubicacion;
 
     // El mapa y los puntos de interés se calculan siempre sobre el punto aproximado.
     const tieneCoordenadas = latitudPublica !== null && longitudPublica !== null;
-    const puntos = tieneCoordenadas
+    // Overpass puede tardar segundos: quien no muestra los puntos de interés no los espera.
+    const puntos = tieneCoordenadas && opciones.puntosInteres !== false
       ? await this.mapas.buscarPuntosInteres(latitudPublica, longitudPublica, RADIO_PUNTOS_INTERES_M)
       : null;
 

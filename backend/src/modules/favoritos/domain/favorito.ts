@@ -2,6 +2,8 @@ export interface PublicacionParaFavorito {
   idPublicacion: number;
   estado: string;
   precio: number;
+  /** Dueño de la publicación: un vendedor no guarda las suyas. */
+  idVendedor: number;
 }
 
 export interface FavoritoVista {

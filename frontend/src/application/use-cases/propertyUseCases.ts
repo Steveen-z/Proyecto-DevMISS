@@ -37,6 +37,22 @@ export class GetPropertyDetail {
   }
 }
 
+/** Enlace wa.me del vendedor; la web solo conecta y la conversación sigue en WhatsApp. */
+export class GetWhatsAppLink {
+  constructor(private readonly repo: PropertyRepository) {}
+  execute(id: string) {
+    return this.repo.whatsappLink(id);
+  }
+}
+
+/** P12: compara de 2 a 4 propiedades guardadas (mismo tipo y misma operación). */
+export class CompareProperties {
+  constructor(private readonly repo: PropertyRepository) {}
+  execute(ids: string[]) {
+    return this.repo.compare(ids);
+  }
+}
+
 export class FindNearbyProperties {
   constructor(private readonly repo: PropertyRepository) {}
   execute(query: NearbyQuery) {

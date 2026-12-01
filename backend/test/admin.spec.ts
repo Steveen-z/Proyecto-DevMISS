@@ -61,10 +61,17 @@ describe('decidirCambioEstado', () => {
 });
 
 describe('calcularModeracion', () => {
-  it('RECHAZAR solo desde ACTIVA/PAUSADA y con motivo', () => {
-    assert.deepEqual(calcularModeracion('RECHAZAR', 'ACTIVA', 'Fotos falsas'), { desde: ['ACTIVA', 'PAUSADA'], hacia: 'RECHAZADA', motivo: 'Fotos falsas' });
+  it('APROBAR solo desde PENDIENTE y deja la publicación ACTIVA', () => {
+    assert.deepEqual(calcularModeracion('APROBAR', 'PENDIENTE'), { desde: ['PENDIENTE'], hacia: 'ACTIVA', motivo: null });
+    for (const estado of ['ACTIVA', 'PAUSADA', 'VENDIDA', 'RENTADA', 'RECHAZADA'] as const) {
+      assert.throws(() => calcularModeracion('APROBAR', estado), BusinessRuleError);
+    }
+  });
+  it('RECHAZAR solo desde PENDIENTE/ACTIVA/PAUSADA y con motivo', () => {
+    assert.deepEqual(calcularModeracion('RECHAZAR', 'ACTIVA', 'Fotos falsas'), { desde: ['PENDIENTE', 'ACTIVA', 'PAUSADA'], hacia: 'RECHAZADA', motivo: 'Fotos falsas' });
     assert.equal(calcularModeracion('RECHAZAR', 'PAUSADA', 'x').hacia, 'RECHAZADA');
-    for (const estado of ['VENDIDA', 'RENTADA', 'PENDIENTE', 'RECHAZADA'] as const) {
+    assert.equal(calcularModeracion('RECHAZAR', 'PENDIENTE', 'x').hacia, 'RECHAZADA');
+    for (const estado of ['VENDIDA', 'RENTADA', 'RECHAZADA'] as const) {
       assert.throws(() => calcularModeracion('RECHAZAR', estado, 'x'), BusinessRuleError);
     }
     assert.throws(() => calcularModeracion('RECHAZAR', 'ACTIVA', '   '), BusinessRuleError);
@@ -171,6 +178,14 @@ describe('ModerarPublicacionUseCase', () => {
     assert.equal(repo.avisos[0].idUsuario, 50);
     assert.match(repo.avisos[0].mensaje, /Fotos de otra propiedad/);
     assert.equal(repo.auditorias[0].accion, 'PUBLICACION_RECHAZADA');
+  });
+
+  it('aprobar: PENDIENTE -> ACTIVA, avisa al vendedor y audita PUBLICACION_APROBADA', async () => {
+    const repo = new PublicacionesAdminFalso({ ...pubActiva(), estado: 'PENDIENTE' });
+    const r = await silenciar(new ModerarPublicacionUseCase(repo)).execute({ actor: admin, idPublicacion: 7, accion: 'APROBAR' });
+    assert.deepEqual(r, { idPublicacion: 7, estado: 'ACTIVA', estadoAnterior: 'PENDIENTE', motivo: null });
+    assert.equal(repo.avisos[0].tipo, 'PUBLICACION_APROBADA');
+    assert.equal(repo.auditorias[0].accion, 'PUBLICACION_APROBADA');
   });
 
   it('restaurar deja PAUSADA; transiciones inválidas o sin motivo -> 422; inexistente -> 404', async () => {

@@ -7,10 +7,12 @@ import type {
   PropertyFilters,
   PropertyStatus,
 } from '@/domain/entities/Property';
+import type { Comparison } from '@/domain/entities/Comparison';
 import type { PropertyRepository } from '@/domain/repositories/PropertyRepository';
 import { ApiError, apiRequest } from '../http/apiClient';
 import { endpoints, MAX_LIMIT } from '../http/endpoints';
-import { toPaginated, toProperty, toPropertyList } from '../http/mappers';
+import { compressImage } from '../images/compressImage';
+import { toComparison, toPaginated, toProperty, toPropertyList } from '../http/mappers';
 
 /** Rango de radio que acepta el backend (RADIO_MIN_KM / RADIO_MAX_KM). */
 const RADIO_MIN_KM = 0.1;
@@ -53,7 +55,7 @@ function distanceKm(aLat: number, aLng: number, bLat: number, bLng: number) {
 
 async function uploadImage(file: File): Promise<string> {
   const form = new FormData();
-  form.append('archivo', file);
+  form.append('archivo', await compressImage(file));
   const res = await apiRequest<{ url: string }>(endpoints.files.image, { method: 'POST', body: form });
   return res.url;
 }
@@ -67,11 +69,27 @@ export class HttpPropertyRepository implements PropertyRepository {
 
   async findById(id: string): Promise<Property | null> {
     try {
-      return toProperty(await apiRequest(endpoints.properties.byId(id)));
+      // La página de detalle no usa los puntos de interés: así no espera al servicio de mapas externo.
+      return toProperty(await apiRequest(endpoints.properties.byId(id), { query: { puntosInteres: 'false' } }));
     } catch (e) {
       if (e instanceof ApiError && e.status === 404) return null;
       throw e;
     }
+  }
+
+  /** GET /publicaciones/:id/whatsapp -> { url: "https://wa.me/503XXXXXXXX?text=..." } */
+  async whatsappLink(id: string): Promise<string> {
+    const { url } = await apiRequest<{ url: string }>(endpoints.properties.whatsapp(id));
+    return url;
+  }
+
+  /** POST /comparaciones { idsPublicaciones } -> vista lado a lado + resumen. */
+  async compare(ids: string[]): Promise<Comparison> {
+    const raw = await apiRequest(endpoints.comparisons.create, {
+      method: 'POST',
+      body: { idsPublicaciones: ids.map(Number) },
+    });
+    return toComparison(raw);
   }
 
   async findNearby({ lat, lng, radioKm }: NearbyQuery): Promise<Property[]> {

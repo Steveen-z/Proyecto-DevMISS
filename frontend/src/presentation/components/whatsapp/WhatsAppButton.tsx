@@ -1,10 +1,11 @@
 'use client';
 
 import Link from 'next/link';
+import { useState } from 'react';
 import type { Property } from '@/domain/entities/Property';
 import type { User } from '@/domain/entities/User';
-import { formatPhone, whatsAppLink } from '@/domain/services/phone';
-import { formatPriceUSD } from '@/presentation/utils/format';
+import { useCases } from '@/infrastructure/di/container';
+import { errorMessage } from '@/presentation/utils/format';
 import { IconWhatsapp } from '../ui/Icons';
 
 interface Props {
@@ -12,9 +13,15 @@ interface Props {
   user: User | null;
 }
 
-/** Sólo se activa cuando el número del vendedor Y el del usuario están verificados. */
+/**
+ * Botón para escribir al vendedor por WhatsApp. El número no viaja en el detalle de la
+ * publicación: al hacer clic se pide el enlace wa.me al backend (requiere sesión).
+ */
 export function WhatsAppButton({ property: p, user }: Props) {
-  if (!p.vendedorWhatsapp || !p.vendedorTelefono) return null;
+  const [opening, setOpening] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  if (!p.vendedorWhatsapp) return null;
 
   if (!user) {
     return (
@@ -24,27 +31,33 @@ export function WhatsAppButton({ property: p, user }: Props) {
     );
   }
 
-  if (!user.whatsappVerificado || !user.telefono) {
-    return (
-      <Link href={`/verificar-whatsapp?next=/propiedades/${p.id}`} className="btn btn--whatsapp-outline btn--block">
-        <IconWhatsapp size={18} /> Verifica tu WhatsApp para escribir al vendedor
-      </Link>
-    );
+  async function abrir() {
+    setErr(null);
+    setOpening(true);
+    // La pestaña se abre en el clic (antes del await) para que el navegador no la bloquee como ventana emergente.
+    const tab = window.open('', '_blank');
+    try {
+      const url = await useCases.getWhatsAppLink.execute(p.id);
+      if (tab) {
+        tab.opener = null;
+        tab.location.href = url;
+      } else {
+        window.location.href = url;
+      }
+    } catch (ex) {
+      tab?.close();
+      setErr(errorMessage(ex));
+    } finally {
+      setOpening(false);
+    }
   }
 
-  const mensaje =
-    `Hola${p.vendedorNombre ? ` ${p.vendedorNombre.split(' ')[0]}` : ''}, vi tu propiedad "${p.titulo}" ` +
-    `(código ${p.codigo}, ${formatPriceUSD(p.precio)}) en MB InmobiSV y me interesa. ` +
-    `Soy ${user.nombreCompleto}.`;
-
   return (
-    <a
-      href={whatsAppLink(p.vendedorTelefono, mensaje)}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="btn btn--whatsapp btn--block"
-    >
-      <IconWhatsapp size={18} /> Escribir por WhatsApp
-    </a>
+    <>
+      <button type="button" className="btn btn--whatsapp btn--block" onClick={abrir} disabled={opening}>
+        <IconWhatsapp size={18} /> {opening ? 'Abriendo WhatsApp…' : 'Escribir por WhatsApp'}
+      </button>
+      {err && <div className="alert alert--error mt">{err}</div>}
+    </>
   );
 }

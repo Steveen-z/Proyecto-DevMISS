@@ -10,7 +10,7 @@ import {
   type Property,
 } from '@/domain/entities/Property';
 import type { User } from '@/domain/entities/User';
-import { can } from '@/domain/services/permissions';
+import { can, esPropia } from '@/domain/services/permissions';
 import { IconArea, IconBath, IconBed, IconHeart } from '@/presentation/components/ui/Icons';
 import { SafeImage } from '@/presentation/components/ui/SafeImage';
 import { StatusBadge } from '@/presentation/components/ui/StatusBadge';
@@ -23,13 +23,13 @@ import { cx, formatPriceUSD } from '@/presentation/utils/format';
 
 export default function PropertyDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const { property: p, loading, error } = useProperty(id);
+  const { property: p, loading, partial, error } = useProperty(id);
   const { user } = useAuth();
   const fav = useFavorites();
   const [active, setActive] = useState(0);
 
   if (loading) return <div className="page-loading">Cargando propiedad…</div>;
-  if (error || !p)
+  if (!p || (error && !partial))
     return (
       <div className="container section">
         <div className="empty">
@@ -44,8 +44,8 @@ export default function PropertyDetailPage() {
   const main = p.imagenes[active] ?? p.imagenes[0];
   const thumbs = p.imagenes.map((src, i) => ({ src, i })).filter(({ i }) => i !== active).slice(0, 4);
   const lugar = [p.ubicacion.municipio, p.ubicacion.departamento].filter(Boolean).join(', ');
-  const isOwner = !!user && user.id === p.vendedorId;
-  const canSave = !user || can(user, 'guardarFavoritos');
+  const isOwner = esPropia(user, p);
+  const canSave = !user || (can(user, 'guardarFavoritos') && !isOwner);
 
   return (
     <div className="container section detail">
@@ -63,7 +63,7 @@ export default function PropertyDetailPage() {
             {lugar}, El Salvador · Código {p.codigo}
           </p>
         </div>
-        {canSave && (
+        {canSave && !partial && (
           <button
             type="button"
             className={cx('icon-btn icon-btn--outline', fav.isFavorite(p.id) && 'is-active')}
@@ -77,7 +77,11 @@ export default function PropertyDetailPage() {
       </div>
 
       <div className={cx('gallery', thumbs.length === 0 && 'gallery--single')}>
-        <SafeImage className="gallery__main" src={main} alt={p.titulo} loading="eager" />
+        {/* La foto se muestra completa (sin recortar); el fondo difuminado rellena los lados. */}
+        <div className="gallery__frame">
+          {main && <SafeImage className="gallery__backdrop" src={main} alt="" loading="eager" />}
+          <SafeImage className="gallery__main" src={main} alt={p.titulo} loading="eager" priority />
+        </div>
         {thumbs.length > 0 && (
           <div className="gallery__thumbs">
             {thumbs.map(({ src, i }) => (
@@ -92,7 +96,7 @@ export default function PropertyDetailPage() {
       <div className="detail__info">
         <section className="panel panel--soft">
           <h2 className="box-title">Descripción</h2>
-          <p>{p.descripcion || 'Sin descripción.'}</p>
+          <p>{p.descripcion || (partial ? 'Cargando descripción…' : 'Sin descripción.')}</p>
           <ul className="features">
             <li>{PROPERTY_TYPE_LABEL[p.tipo]}</li>
             <li>{PROPERTY_STATUS_LABEL[p.estado]}</li>
@@ -118,7 +122,8 @@ export default function PropertyDetailPage() {
         <aside className="price-box">
           <p className="price-box__value">{formatPriceUSD(p.precio)}</p>
           <p className="muted small">Precio de venta</p>
-          <ContactArea property={p} user={user} isOwner={isOwner} />
+          {/* Hasta tener el detalle completo no se sabe si es del usuario ni si el vendedor tiene WhatsApp. */}
+          {partial ? <p className="muted small mt">Cargando contacto…</p> : <ContactArea property={p} user={user} isOwner={isOwner} />}
         </aside>
       </div>
     </div>
@@ -175,7 +180,7 @@ function ContactArea({ property: p, user, isOwner }: { property: Property; user:
       </div>
       <div className="price-box__actions">{location}</div>
       {!p.vendedorWhatsapp && (
-        <p className="small muted mt">El vendedor todavía no ha verificado su WhatsApp.</p>
+        <p className="small muted mt">Este vendedor no tiene un número de WhatsApp registrado.</p>
       )}
     </>
   );

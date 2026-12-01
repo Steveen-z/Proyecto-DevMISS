@@ -42,6 +42,7 @@ import {
   FiltroPublicacionesDto,
   FotografiaDto,
   MisPublicacionesQueryDto,
+  DetalleQueryDto,
 } from './publicaciones.dto';
 
 /** Endpoints que exigen sesión y rol VENDEDOR. */
@@ -91,11 +92,14 @@ export class PublicacionesController {
     return this.listarMias.execute({ user, estado: query.estado, page: query.page, limit: query.limit });
   }
 
-  /** P06 - Detalle: galería, mapa, puntos de interés y valoración de la ubicación. */
+  /**
+   * P06 - Detalle: galería, mapa, puntos de interés y valoración de la ubicación.
+   * Con `?puntosInteres=false` responde sin esperar al servicio externo de mapas (Overpass).
+   */
   @Get(':id')
   @UseGuards(OptionalJwtAuthGuard)
-  detalle(@Param('id', ParseIdPipe) id: number, @CurrentUser() user?: AuthUser) {
-    return this.obtenerDetalle.execute(id, user);
+  detalle(@Param('id', ParseIdPipe) id: number, @Query() query: DetalleQueryDto, @CurrentUser() user?: AuthUser) {
+    return this.obtenerDetalle.execute(id, user, { puntosInteres: query.puntosInteres !== 'false' });
   }
 
   @Get(':id/historial-precios')
@@ -108,13 +112,13 @@ export class PublicacionesController {
   @Get(':id/whatsapp')
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
-  whatsapp(@Param('id', ParseIdPipe) id: number) {
-    return this.generarWhatsApp.execute(id);
+  whatsapp(@Param('id', ParseIdPipe) id: number, @CurrentUser() user: AuthUser) {
+    return this.generarWhatsApp.execute(id, user);
   }
 
   // ------------------------------------------------------------- Vendedor
 
-  /** P08 - Publicar un inmueble (queda ACTIVA con sus fotografías). */
+  /** P08 - Publicar un inmueble (queda PENDIENTE hasta que un administrador la apruebe). */
   @Post()
   @SoloVendedor()
   async publicar(@Body() dto: CrearPublicacionDto, @CurrentUser() user: AuthUser) {

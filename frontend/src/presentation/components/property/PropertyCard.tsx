@@ -5,6 +5,7 @@ import { PROPERTY_STATUS_LABEL, type Property } from '@/domain/entities/Property
 import { cx, formatPriceUSD } from '@/presentation/utils/format';
 import { IconHeart, IconPin } from '../ui/Icons';
 import { SafeImage } from '../ui/SafeImage';
+import { rememberProperty } from '../../hooks/propertyCache';
 
 interface Props {
   property: Property;
@@ -20,9 +21,12 @@ export function PropertyCard({ property: p, favorite, onToggleFavorite }: Props)
     p.areaM2 !== undefined && `${p.areaM2.toLocaleString('es-SV')} m²`,
   ].filter(Boolean) as string[];
 
+  // El detalle se pinta al instante con estos datos mientras carga el resto.
+  const remember = () => rememberProperty(p);
+
   return (
     <article className="card">
-      <Link href={`/propiedades/${p.id}`} className="card__media" aria-label={`Ver ${p.titulo}`}>
+      <Link href={`/propiedades/${p.id}`} className="card__media" aria-label={`Ver ${p.titulo}`} onClick={remember}>
         <SafeImage src={p.imagenes[0]} alt={p.titulo} />
         <span className={cx('badge', p.estado !== 'DISPONIBLE' && 'badge--muted')}>{PROPERTY_STATUS_LABEL[p.estado]}</span>
       </Link>
@@ -38,7 +42,7 @@ export function PropertyCard({ property: p, favorite, onToggleFavorite }: Props)
         </button>
       )}
       <div className="card__body">
-        <Link href={`/propiedades/${p.id}`} className="card__title">
+        <Link href={`/propiedades/${p.id}`} className="card__title" onClick={remember}>
           {p.titulo}
         </Link>
         <Link href={`/propiedades/${p.id}/ubicacion`} className="card__place" title="Ver en el mapa">

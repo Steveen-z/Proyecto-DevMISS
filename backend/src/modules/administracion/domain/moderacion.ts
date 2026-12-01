@@ -2,7 +2,7 @@ import { BusinessRuleError } from '../../../shared/domain/errors';
 import { EstadoPublicacion } from '../../publicaciones/domain/publicacion';
 import { MOTIVO_MAX } from './usuario-admin';
 
-export type AccionModeracion = 'RECHAZAR' | 'RESTAURAR';
+export type AccionModeracion = 'APROBAR' | 'RECHAZAR' | 'RESTAURAR';
 
 export interface DecisionModeracion {
   desde: EstadoPublicacion[];
@@ -12,7 +12,8 @@ export interface DecisionModeracion {
 
 /**
  * Moderación de publicaciones por el administrador (documento: "supervisar y moderar").
- * - RECHAZAR: solo ACTIVA o PAUSADA, con motivo obligatorio -> RECHAZADA.
+ * - APROBAR: solo PENDIENTE -> ACTIVA (toda publicación nueva espera esta revisión).
+ * - RECHAZAR: PENDIENTE, ACTIVA o PAUSADA, con motivo obligatorio -> RECHAZADA.
  * - RESTAURAR: solo RECHAZADA -> PAUSADA (el vendedor decide cuándo reactivarla).
  * `desde` se usa en el UPDATE condicional para no pisar un cambio concurrente del vendedor.
  */
@@ -25,8 +26,14 @@ export function calcularModeracion(
   if (motivo && motivo.length > MOTIVO_MAX) {
     throw new BusinessRuleError(`El motivo no puede superar ${MOTIVO_MAX} caracteres`);
   }
+  if (accion === 'APROBAR') {
+    if (estadoActual !== 'PENDIENTE') {
+      throw new BusinessRuleError('Solo se puede aprobar una publicación pendiente de revisión');
+    }
+    return { desde: ['PENDIENTE'], hacia: 'ACTIVA', motivo };
+  }
   if (accion === 'RECHAZAR') {
-    const desde: EstadoPublicacion[] = ['ACTIVA', 'PAUSADA'];
+    const desde: EstadoPublicacion[] = ['PENDIENTE', 'ACTIVA', 'PAUSADA'];
     if (!desde.includes(estadoActual)) {
       throw new BusinessRuleError(`No se puede rechazar una publicación en estado ${estadoActual}`);
     }
@@ -40,6 +47,13 @@ export function calcularModeracion(
 }
 
 export function avisoModeracion(accion: AccionModeracion, titulo: string, motivo: string | null) {
+  if (accion === 'APROBAR') {
+    return {
+      tipo: 'PUBLICACION_APROBADA',
+      titulo: 'Tu publicación fue aprobada',
+      mensaje: `"${titulo}" fue aprobada y ya es visible para los compradores.${motivo ? ` Nota: ${motivo}` : ''}`,
+    };
+  }
   return accion === 'RECHAZAR'
     ? {
         tipo: 'PUBLICACION_RECHAZADA',
