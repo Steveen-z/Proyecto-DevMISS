@@ -46,12 +46,18 @@ export function PhotoCarousel({ images, title }: Props) {
   }
 
   const onPointerDown = (e: React.PointerEvent) => {
-    if (total < 2) return;
+    // Las flechas están dentro del visor: si se capturara el puntero aquí, su clic nunca llegaría al botón.
+    if (total < 2 || (e.target as HTMLElement).closest('button')) return;
     start.current = e.clientX;
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
   };
   const onPointerMove = (e: React.PointerEvent) => {
-    if (start.current !== null) setDrag(e.clientX - start.current);
+    if (start.current === null) return;
+    const dx = e.clientX - start.current;
+    // Se captura el puntero solo cuando de verdad se arrastra (así se puede soltar fuera del visor).
+    if (Math.abs(dx) > 5 && !(e.currentTarget as HTMLElement).hasPointerCapture(e.pointerId)) {
+      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    }
+    setDrag(dx);
   };
   const onPointerEnd = () => {
     if (start.current === null) return;
