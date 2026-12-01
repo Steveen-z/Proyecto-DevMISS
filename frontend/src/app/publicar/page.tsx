@@ -8,8 +8,7 @@ import {
   PROPERTY_TYPE_LABEL,
   type GeoPoint,
   type OperationType,
-  type PropertyType,
-} from '@/domain/entities/Property';
+  type PropertyType, MAX_FOTOS } from '@/domain/entities/Property';
 import { EL_SALVADOR_CENTER } from '@/domain/services/geo';
 import { useCases } from '@/infrastructure/di/container';
 import { RequireRole } from '@/presentation/components/layout/RequireRole';
@@ -264,7 +263,7 @@ function PublishForm() {
                 hidden
                 onChange={(e) => {
                   const picked = Array.from(e.target.files ?? []);
-                  setFiles((prev) => [...prev, ...picked].slice(0, 10));
+                  setFiles((prev) => [...prev, ...picked].slice(0, MAX_FOTOS));
                   e.target.value = '';
                 }}
               />
@@ -286,7 +285,7 @@ function PublishForm() {
                 </div>
               ) : (
                 <p className="photo-box__hint">
-                  <IconImage size={16} /> Hasta 10 fotografías (JPG o PNG)
+                  <IconImage size={16} /> Hasta {MAX_FOTOS} fotografías (JPG o PNG)
                 </p>
               )}
               {err('imagenes')}

@@ -46,8 +46,22 @@ export interface PriceChangeResult {
   clientesNotificados: number;
 }
 
+/** Portada elegida en la edición: una foto que ya existe o una de las nuevas (por posición). */
+export type CoverChoice = { kind: 'existing'; id: string } | { kind: 'new'; index: number };
+
+/** Todo lo que el vendedor cambió en la pantalla de edición; se guarda con un solo botón. */
+export interface PropertyEditDraft {
+  titulo: string;
+  descripcion: string;
+  precio: number;
+  /** Ids de fotos existentes que se quitarán. */
+  removedPhotoIds: string[];
+  newPhotos: File[];
+  cover: CoverChoice | null;
+}
+
 /** Máximo de fotos por publicación (MAX_FOTOGRAFIAS en el backend). */
-export const MAX_FOTOS = 20;
+export const MAX_FOTOS = 10;
 
 export interface Property {
   id: string;

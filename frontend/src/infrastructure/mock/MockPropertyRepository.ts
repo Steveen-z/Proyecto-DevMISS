@@ -7,6 +7,7 @@ import type {
   Property,
   PropertyFilters,
   PropertyInfoChanges,
+  PropertyPhoto,
   PropertyStatus,
 } from '@/domain/entities/Property';
 import { MAX_FOTOS } from '@/domain/entities/Property';
@@ -69,7 +70,7 @@ export class MockPropertyRepository implements PropertyRepository {
     const u = currentUser();
     if (p.moderacion !== 'APROBADA' && !(u && (u.rol === 'ADMIN' || u.id === p.vendedorId))) return null;
     const vendedor = db().users.find((x) => x.id === p.vendedorId);
-    const fotos = p.imagenes.map((url, i) => ({ id: String(i), url, portada: i === 0 }));
+    const fotos = mockPhotos(p);
     return vendedor?.whatsappVerificado
       ? { ...p, fotos, vendedorTelefono: vendedor.telefono, vendedorWhatsapp: true }
       : { ...p, fotos, vendedorTelefono: undefined, vendedorWhatsapp: false };
@@ -160,7 +161,7 @@ export class MockPropertyRepository implements PropertyRepository {
   async create(input: CreatePropertyInput): Promise<Property> {
     await delay(400);
     const u = requireUser('VENDEDOR');
-    const imagenes = await Promise.all(input.imagenes.slice(0, 4).map(fileToDataUrl));
+    const imagenes = await Promise.all(input.imagenes.slice(0, MAX_FOTOS).map(fileToDataUrl));
     const s = db();
     const property: Property = {
       id: newId('p'),
@@ -228,7 +229,7 @@ export class MockPropertyRepository implements PropertyRepository {
     return { precioAnterior, precioNuevo: precio, clientesNotificados: 0 };
   }
 
-  async addPhotos(id: string, files: File[]): Promise<void> {
+  async addPhotos(id: string, files: File[]): Promise<PropertyPhoto[]> {
     await delay(300);
     const p = this.own(id);
     if (p.imagenes.length + files.length > MAX_FOTOS) {
@@ -236,22 +237,27 @@ export class MockPropertyRepository implements PropertyRepository {
     }
     p.imagenes.push(...(await Promise.all(files.map(fileToDataUrl))));
     save();
+    return mockPhotos(p);
   }
 
-  /** En el mock el id de la foto es su posición. */
+  /** En el mock el id de una foto es su URL (no cambia al reordenar). */
   async removePhoto(id: string, photoId: string): Promise<void> {
     await delay(150);
     const p = this.own(id);
     if (p.imagenes.length <= 1) throw new Error('La publicación debe conservar al menos una fotografía');
-    p.imagenes.splice(Number(photoId), 1);
+    const i = p.imagenes.indexOf(photoId);
+    if (i === -1) throw new Error('La fotografía no existe en esta publicación');
+    p.imagenes.splice(i, 1);
     save();
   }
 
   async setCoverPhoto(id: string, photoId: string): Promise<void> {
     await delay(150);
     const p = this.own(id);
-    const [foto] = p.imagenes.splice(Number(photoId), 1);
-    if (foto) p.imagenes.unshift(foto);
+    const i = p.imagenes.indexOf(photoId);
+    if (i === -1) throw new Error('La fotografía no existe en esta publicación');
+    const [foto] = p.imagenes.splice(i, 1);
+    p.imagenes.unshift(foto);
     save();
   }
 
@@ -265,6 +271,11 @@ export class MockPropertyRepository implements PropertyRepository {
     save();
     return p;
   }
+}
+
+/** La primera imagen es la portada; el id es la URL. */
+function mockPhotos(p: Property): PropertyPhoto[] {
+  return p.imagenes.map((url, i) => ({ id: url, url, portada: i === 0 }));
 }
 
 function defaultImage(tipo: Property['tipo']) {

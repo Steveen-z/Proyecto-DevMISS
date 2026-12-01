@@ -8,6 +8,7 @@ import type {
   Property,
   PropertyFilters,
   PropertyInfoChanges,
+  PropertyPhoto,
   PropertyStatus,
 } from '../entities/Property';
 
@@ -33,7 +34,8 @@ export interface PropertyRepository {
   updateInfo(id: string, changes: PropertyInfoChanges): Promise<void>;
   /** VENDEDOR: cambia el precio (queda en el historial y avisa de las bajas a quien la guardó). */
   updatePrice(id: string, precio: number): Promise<PriceChangeResult>;
-  addPhotos(id: string, files: File[]): Promise<void>;
+  /** Devuelve todas las fotos de la publicación tras agregarlas (en orden). */
+  addPhotos(id: string, files: File[]): Promise<PropertyPhoto[]>;
   /** La publicación siempre conserva al menos una foto. */
   removePhoto(id: string, photoId: string): Promise<void>;
   setCoverPhoto(id: string, photoId: string): Promise<void>;

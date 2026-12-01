@@ -7,6 +7,7 @@ import type {
   Property,
   PropertyFilters,
   PropertyInfoChanges,
+  PropertyPhoto,
   PropertyStatus,
 } from '@/domain/entities/Property';
 import type { Comparison } from '@/domain/entities/Comparison';
@@ -14,7 +15,7 @@ import type { PropertyRepository } from '@/domain/repositories/PropertyRepositor
 import { ApiError, apiRequest } from '../http/apiClient';
 import { endpoints, MAX_LIMIT } from '../http/endpoints';
 import { compressImage } from '../images/compressImage';
-import { toComparison, toPaginated, toProperty, toPropertyList } from '../http/mappers';
+import { toComparison, toPhotos, toPaginated, toProperty, toPropertyList } from '../http/mappers';
 
 /** Rango de radio que acepta el backend (RADIO_MIN_KM / RADIO_MAX_KM). */
 const RADIO_MIN_KM = 0.1;
@@ -188,13 +189,14 @@ export class HttpPropertyRepository implements PropertyRepository {
   }
 
   /** Sube cada foto (reducida) a /archivos/imagenes y luego las asocia a la publicación. */
-  async addPhotos(id: string, files: File[]): Promise<void> {
+  async addPhotos(id: string, files: File[]): Promise<PropertyPhoto[]> {
     const urls: string[] = [];
     for (const file of files) urls.push(await uploadImage(file));
-    await apiRequest(endpoints.properties.photos(id), {
+    const raw = await apiRequest(endpoints.properties.photos(id), {
       method: 'POST',
       body: { fotografias: urls.map((urlImagen) => ({ urlImagen, esPortada: false })) },
     });
+    return toPhotos(raw);
   }
 
   async removePhoto(id: string, photoId: string): Promise<void> {

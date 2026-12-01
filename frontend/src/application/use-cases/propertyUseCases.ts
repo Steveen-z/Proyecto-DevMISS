@@ -3,9 +3,13 @@ import type {
   MapBounds,
   NearbyQuery,
   PropertyFilters,
-  PropertyInfoChanges,
+  PriceChangeResult,
+  Property,
+  PropertyEditDraft,
+  PropertyPhoto,
   PropertyStatus,
 } from '@/domain/entities/Property';
+import { MAX_FOTOS } from '@/domain/entities/Property';
 import type { PropertyRepository } from '@/domain/repositories/PropertyRepository';
 
 export class ValidationError extends Error {
@@ -54,41 +58,99 @@ export class CompareProperties {
   }
 }
 
-/** VENDEDOR: edición limitada tras publicar (título, descripción, precio y fotos). */
+/** Resultado de guardar la edición; si algo falla a mitad, `done` dice qué sí se guardó. */
+export class PartialSaveError extends Error {
+  constructor(
+    public readonly done: string[],
+    cause: unknown,
+  ) {
+    const motivo = cause instanceof Error ? cause.message : 'Error inesperado';
+    super(done.length ? `Se guardó: ${done.join(', ')}. Pero no se pudo completar el resto: ${motivo}` : motivo);
+    this.name = 'PartialSaveError';
+  }
+}
+
+export interface SaveEditResult {
+  priceChange: PriceChangeResult | null;
+}
+
+/**
+ * VENDEDOR: guarda de una vez lo editable tras publicar (título, descripción, precio y fotos).
+ * La ubicación y los datos técnicos no forman parte del borrador: no se pueden cambiar.
+ */
 export class EditMyProperty {
   constructor(private readonly repo: PropertyRepository) {}
 
-  updateInfo(id: string, changes: PropertyInfoChanges) {
+  /** Valida el borrador completo antes de tocar nada (para no guardar a medias por un error de forma). */
+  validate(current: Property, d: PropertyEditDraft): void {
     const errors: Record<string, string> = {};
-    const titulo = changes.titulo?.trim();
-    const descripcion = changes.descripcion?.trim();
-    if (titulo !== undefined && (titulo.length < 5 || titulo.length > 180)) {
-      errors.titulo = 'El título debe tener entre 5 y 180 caracteres.';
-    }
-    if (descripcion !== undefined && (descripcion.length < 10 || descripcion.length > 10000)) {
-      errors.descripcion = 'La descripción debe tener al menos 10 caracteres.';
-    }
+    const titulo = d.titulo.trim();
+    const descripcion = d.descripcion.trim();
+    if (titulo.length < 5 || titulo.length > 180) errors.titulo = 'El título debe tener entre 5 y 180 caracteres.';
+    if (descripcion.length < 10 || descripcion.length > 10000) errors.descripcion = 'La descripción debe tener al menos 10 caracteres.';
+    if (!Number.isFinite(d.precio) || d.precio <= 0) errors.precio = 'Ingresa un precio mayor que cero.';
+    const existentes = (current.fotos ?? []).filter((f) => !d.removedPhotoIds.includes(f.id)).length;
+    const total = existentes + d.newPhotos.length;
+    if (total < 1) errors.fotos = 'La publicación debe conservar al menos una fotografía.';
+    if (total > MAX_FOTOS) errors.fotos = `Solo se permiten hasta ${MAX_FOTOS} fotografías.`;
     if (Object.keys(errors).length) throw new ValidationError(errors);
-    return this.repo.updateInfo(id, { titulo, descripcion });
   }
 
-  updatePrice(id: string, precio: number) {
-    if (!Number.isFinite(precio) || precio <= 0) throw new ValidationError({ precio: 'Ingresa un precio mayor que cero.' });
-    return this.repo.updatePrice(id, precio);
+  hasChanges(current: Property, d: PropertyEditDraft): boolean {
+    const portadaActual = current.fotos?.find((f) => f.portada)?.id;
+    return (
+      d.titulo.trim() !== current.titulo ||
+      d.descripcion.trim() !== current.descripcion ||
+      d.precio !== current.precio ||
+      d.removedPhotoIds.length > 0 ||
+      d.newPhotos.length > 0 ||
+      (d.cover !== null && !(d.cover.kind === 'existing' && d.cover.id === portadaActual))
+    );
   }
 
-  addPhotos(id: string, files: File[]) {
-    const images = files.filter((f) => f.type.startsWith('image/'));
-    if (!images.length) throw new ValidationError({ fotos: 'Elige al menos una imagen.' });
-    return this.repo.addPhotos(id, images);
-  }
+  /**
+   * Orden: datos -> precio -> fotos nuevas -> portada -> quitar fotos. Quitar al final
+   * garantiza que nunca se quede sin fotos aunque se reemplacen todas.
+   */
+  async save(current: Property, d: PropertyEditDraft): Promise<SaveEditResult> {
+    this.validate(current, d);
+    const done: string[] = [];
+    let priceChange: PriceChangeResult | null = null;
+    try {
+      const titulo = d.titulo.trim();
+      const descripcion = d.descripcion.trim();
+      if (titulo !== current.titulo || descripcion !== current.descripcion) {
+        await this.repo.updateInfo(current.id, {
+          ...(titulo !== current.titulo ? { titulo } : {}),
+          ...(descripcion !== current.descripcion ? { descripcion } : {}),
+        });
+        done.push('título y descripción');
+      }
+      if (d.precio !== current.precio) {
+        priceChange = await this.repo.updatePrice(current.id, d.precio);
+        done.push('precio');
+      }
 
-  removePhoto(id: string, photoId: string) {
-    return this.repo.removePhoto(id, photoId);
-  }
+      let nuevas: PropertyPhoto[] = [];
+      if (d.newPhotos.length) {
+        const antes = new Set((current.fotos ?? []).map((f) => f.id));
+        nuevas = (await this.repo.addPhotos(current.id, d.newPhotos)).filter((f) => !antes.has(f.id));
+        done.push('fotos nuevas');
+      }
 
-  setCoverPhoto(id: string, photoId: string) {
-    return this.repo.setCoverPhoto(id, photoId);
+      const portadaActual = current.fotos?.find((f) => f.portada)?.id;
+      const portada = d.cover?.kind === 'new' ? nuevas[d.cover.index]?.id : d.cover?.kind === 'existing' ? d.cover.id : undefined;
+      if (portada && portada !== portadaActual && !d.removedPhotoIds.includes(portada)) {
+        await this.repo.setCoverPhoto(current.id, portada);
+        done.push('portada');
+      }
+
+      for (const photoId of d.removedPhotoIds) await this.repo.removePhoto(current.id, photoId);
+      if (d.removedPhotoIds.length) done.push('fotos eliminadas');
+    } catch (e) {
+      throw new PartialSaveError(done, e);
+    }
+    return { priceChange };
   }
 }
 

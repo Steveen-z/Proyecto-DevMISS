@@ -285,3 +285,8 @@ export function toComparison(raw: Json): Comparison {
       : null,
   };
 }
+
+/** Lista de fotografías (respuesta de POST /publicaciones/:id/fotografias). */
+export function toPhotos(raw: Json): PropertyPhoto[] {
+  return readPhotos({ fotografias: Array.isArray(raw) ? raw : listOf(raw) }) ?? [];
+}

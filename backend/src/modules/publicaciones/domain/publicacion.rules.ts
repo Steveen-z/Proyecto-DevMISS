@@ -1,7 +1,8 @@
 import { BusinessRuleError } from '../../../shared/domain/errors';
 import { DatosCasa, EstadoPublicacion, TipoOperacion, TipoPropiedad } from './publicacion';
 
-export const MAX_FOTOGRAFIAS = 20;
+/** Máximo de fotos por publicación (al crear y al agregar). */
+export const MAX_FOTOGRAFIAS = 10;
 
 export type AccionEstado = 'PAUSAR' | 'REACTIVAR' | 'MARCAR_VENDIDA' | 'MARCAR_RENTADA';
 

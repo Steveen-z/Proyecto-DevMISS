@@ -2,7 +2,6 @@
 
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { useState } from 'react';
 import {
   MODERATION_LABEL,
   PROPERTY_STATUS_LABEL,
@@ -12,7 +11,7 @@ import {
 import type { User } from '@/domain/entities/User';
 import { can, esPropia } from '@/domain/services/permissions';
 import { IconArea, IconBath, IconBed, IconHeart } from '@/presentation/components/ui/Icons';
-import { SafeImage } from '@/presentation/components/ui/SafeImage';
+import { PhotoCarousel } from '@/presentation/components/property/PhotoCarousel';
 import { StatusBadge } from '@/presentation/components/ui/StatusBadge';
 import { WhatsAppButton } from '@/presentation/components/whatsapp/WhatsAppButton';
 import { useAuth } from '@/presentation/context/AuthContext';
@@ -26,7 +25,6 @@ export default function PropertyDetailPage() {
   const { property: p, loading, partial, error } = useProperty(id);
   const { user } = useAuth();
   const fav = useFavorites();
-  const [active, setActive] = useState(0);
 
   if (loading) return <div className="page-loading">Cargando propiedad…</div>;
   if (!p || (error && !partial))
@@ -41,8 +39,6 @@ export default function PropertyDetailPage() {
       </div>
     );
 
-  const main = p.imagenes[active] ?? p.imagenes[0];
-  const thumbs = p.imagenes.map((src, i) => ({ src, i })).filter(({ i }) => i !== active).slice(0, 4);
   const lugar = [p.ubicacion.municipio, p.ubicacion.departamento].filter(Boolean).join(', ');
   const isOwner = esPropia(user, p);
   const canSave = !user || (can(user, 'guardarFavoritos') && !isOwner);
@@ -76,22 +72,7 @@ export default function PropertyDetailPage() {
         )}
       </div>
 
-      <div className={cx('gallery', thumbs.length === 0 && 'gallery--single')}>
-        {/* La foto se muestra completa (sin recortar); el fondo difuminado rellena los lados. */}
-        <div className="gallery__frame">
-          {main && <SafeImage className="gallery__backdrop" src={main} alt="" loading="eager" />}
-          <SafeImage className="gallery__main" src={main} alt={p.titulo} loading="eager" priority />
-        </div>
-        {thumbs.length > 0 && (
-          <div className="gallery__thumbs">
-            {thumbs.map(({ src, i }) => (
-              <button key={i} type="button" onClick={() => setActive(i)} aria-label={`Ver foto ${i + 1}`}>
-                <SafeImage src={src} alt="" />
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
+      <PhotoCarousel images={p.imagenes} title={p.titulo} />
 
       <div className="detail__info">
         <section className="panel panel--soft">

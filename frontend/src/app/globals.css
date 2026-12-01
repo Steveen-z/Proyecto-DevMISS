@@ -1745,49 +1745,12 @@ a.item-card__title:hover {
   margin-bottom: 24px;
 }
 
-.gallery {
-  display: grid;
-  grid-template-columns: 1.5fr 1fr;
-  gap: 10px;
-  height: 460px;
-  border-radius: 14px;
-  overflow: hidden;
-}
 
-.gallery--single {
-  grid-template-columns: 1fr;
-}
 
-.gallery__main {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
 
-.gallery__thumbs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  grid-auto-rows: 1fr;
-  gap: 10px;
-}
 
-.gallery__thumbs button {
-  border: 0;
-  padding: 0;
-  overflow: hidden;
-  background: var(--plum-50);
-}
 
-.gallery__thumbs img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: opacity 0.2s var(--ease);
-}
 
-.gallery__thumbs button:hover img {
-  opacity: 0.85;
-}
 
 .detail__info {
   display: grid;
@@ -1949,19 +1912,8 @@ a.item-card__title:hover {
     height: 84px;
   }
 
-  .gallery {
-    grid-template-columns: 1fr;
-    height: auto;
-  }
 
-  .gallery__main {
-    height: 300px;
-  }
 
-  .gallery__thumbs {
-    grid-template-columns: repeat(4, 1fr);
-    height: 84px;
-  }
 
   .role-banner {
     flex-direction: column;
@@ -2781,44 +2733,8 @@ body {
 }
 
 /* ---------- Detalle y paneles ---------- */
-.gallery .img-fallback {
-  min-height: 160px;
-}
 
-.gallery__frame {
-  position: relative;
-  overflow: hidden;
-  height: 100%;
-  min-height: 0;
-  background: var(--plum-50);
-}
 
-/* Copia difuminada de la misma foto que rellena el espacio a los lados. */
-.gallery__backdrop {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  filter: blur(28px) saturate(1.1);
-  transform: scale(1.15);
-  opacity: 0.7;
-}
-
-/* La foto principal se ve completa, sin recortes ni zoom. */
-.gallery__main {
-  position: relative;
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
-@media (max-width: 880px) {
-  .gallery__frame {
-    height: 300px;
-  }
-}
 
 /* ---------- Comparar propiedades guardadas ---------- */
 .sr-only {
@@ -3323,4 +3239,204 @@ body {
   margin: 2px 0 0;
   font-weight: 600;
   color: var(--ink);
+}
+
+/* ---------- Carrusel de fotos (detalle) ---------- */
+.carousel {
+  display: grid;
+  gap: 10px;
+  outline: none;
+}
+
+.carousel:focus-visible .carousel__viewport {
+  box-shadow: 0 0 0 3px var(--jade-600);
+}
+
+.carousel__viewport {
+  position: relative;
+  height: 460px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--plum-50);
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.carousel__track {
+  display: flex;
+  height: 100%;
+  transition: transform 0.35s var(--ease);
+}
+
+.carousel__track.is-dragging {
+  transition: none;
+}
+
+.carousel__slide {
+  position: relative;
+  flex: 0 0 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* Copia difuminada de la misma foto que rellena los lados. */
+.carousel__backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(28px) saturate(1.1);
+  transform: scale(1.15);
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+/* La foto se ve completa, sin recortes ni zoom. */
+.carousel__img {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+.carousel--empty .carousel__img {
+  height: 300px;
+  border-radius: 14px;
+}
+
+.carousel__nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--ink);
+  font-size: 28px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  padding-bottom: 3px;
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition: background 0.2s var(--ease);
+}
+
+.carousel__nav:hover {
+  background: var(--white);
+}
+
+.carousel__nav--prev {
+  left: 12px;
+}
+
+.carousel__nav--next {
+  right: 12px;
+}
+
+.carousel__count {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--white);
+  background: rgba(29, 27, 58, 0.65);
+  border-radius: 999px;
+  padding: 3px 10px;
+}
+
+.carousel__thumbs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px;
+  scrollbar-width: thin;
+}
+
+.carousel__thumb {
+  flex: 0 0 84px;
+  height: 64px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--plum-50);
+  opacity: 0.7;
+  cursor: pointer;
+  transition: opacity 0.2s var(--ease), border-color 0.2s var(--ease);
+}
+
+.carousel__thumb img,
+.carousel__thumb .img-fallback {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  min-height: 0;
+}
+
+.carousel__thumb:hover,
+.carousel__thumb.is-active {
+  opacity: 1;
+}
+
+.carousel__thumb.is-active {
+  border-color: var(--jade-600);
+}
+
+@media (max-width: 880px) {
+  .carousel__viewport {
+    height: 300px;
+  }
+
+  .carousel__nav {
+    width: 36px;
+    height: 36px;
+    font-size: 24px;
+  }
+}
+
+/* Un solo botón de guardar, siempre a la vista al final del formulario de edición. */
+.edit-save {
+  position: sticky;
+  bottom: 16px;
+  z-index: 20;
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  background: var(--white);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+}
+
+.edit-save .alert {
+  margin: 0;
+}
+
+.photo-thumb.is-new {
+  outline: 2px dashed var(--champagne);
+  outline-offset: 2px;
+}
+
+.photo-thumb.is-new.is-cover {
+  outline: 2px solid var(--jade-600);
+}
+
+.photo-thumb__new {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--warn);
+  background: var(--champagne-50);
+  border-radius: 999px;
+  padding: 2px 8px;
 }
