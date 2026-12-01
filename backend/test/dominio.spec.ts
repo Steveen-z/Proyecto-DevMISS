@@ -26,7 +26,8 @@ import {
 import { evaluarRequisitosVendedor } from '../src/modules/cambio-rol/domain/solicitud-cambio-rol';
 import { detectarExtension } from '../src/modules/archivos/domain/tipo-archivo';
 import { esRutaArchivoValida } from '../src/shared/domain/file-storage.port';
-import { decidirAvisoBajaPrecio } from '../src/modules/publicaciones/domain/baja-precio';
+import { decidirAvisoCambioPrecio } from '../src/modules/publicaciones/domain/baja-precio';
+import { decidirAvisoCambioEstado } from '../src/modules/publicaciones/domain/aviso-estado';
 import { validarDatosPorTipo, validarFiltroCasa } from '../src/modules/publicaciones/domain/publicacion.rules';
 
 const ok = (nombre: string, fn: () => void) => it(nombre, fn);
@@ -176,12 +177,21 @@ ok('rutas de archivo: solo UUID.ext dentro de carpetas permitidas (anti path-tra
 });
 
 // ---- Baja de precio (P11)
-ok('aviso de baja de precio: solo baja real en publicación ACTIVA', () => {
+ok('aviso de cambio de precio: baja o subida real, solo en publicación ACTIVA', () => {
   const base = { titulo: 'Casa', precioAnterior: 1000 };
-  assert.ok(decidirAvisoBajaPrecio({ ...base, estado: 'ACTIVA', precioNuevo: 999.99 }));
-  assert.equal(decidirAvisoBajaPrecio({ ...base, estado: 'ACTIVA', precioNuevo: 1000 }), null);
-  assert.equal(decidirAvisoBajaPrecio({ ...base, estado: 'ACTIVA', precioNuevo: 1200 }), null);
-  assert.equal(decidirAvisoBajaPrecio({ ...base, estado: 'PAUSADA', precioNuevo: 500 }), null);
+  assert.equal(decidirAvisoCambioPrecio({ ...base, estado: 'ACTIVA', precioNuevo: 999.99 })?.tipo, 'BAJA_PRECIO');
+  assert.equal(decidirAvisoCambioPrecio({ ...base, estado: 'ACTIVA', precioNuevo: 1200 })?.tipo, 'SUBIDA_PRECIO');
+  assert.equal(decidirAvisoCambioPrecio({ ...base, estado: 'ACTIVA', precioNuevo: 1000 }), null);
+  assert.equal(decidirAvisoCambioPrecio({ ...base, estado: 'PAUSADA', precioNuevo: 500 }), null);
+});
+
+ok('aviso de cambio de estado: pausada, vendida, rentada y disponible otra vez', () => {
+  assert.match(decidirAvisoCambioEstado('Casa', 'ACTIVA', 'PAUSADA')!.titulo, /ya no está disponible/);
+  assert.match(decidirAvisoCambioEstado('Casa', 'PAUSADA', 'ACTIVA')!.titulo, /volvió a estar disponible/);
+  assert.match(decidirAvisoCambioEstado('Casa', 'ACTIVA', 'VENDIDA')!.mensaje, /"Casa" fue marcada como vendida/);
+  assert.match(decidirAvisoCambioEstado('Casa', 'PAUSADA', 'RENTADA')!.titulo, /Se rentó/);
+  // La aprobación del admin (PENDIENTE -> ACTIVA) no es un aviso para compradores.
+  assert.equal(decidirAvisoCambioEstado('Casa', 'PENDIENTE', 'ACTIVA'), null);
 });
 
 // ---- Tipos de inmueble

@@ -48,6 +48,12 @@ export const endpoints = {
   comparisons: {
     create: '/comparaciones', // POST { idsPublicaciones } (2 a 4, mismo tipo y operación)
   },
+  notifications: {
+    list: '/notificaciones', // GET ?soloNoLeidas&page&limit -> { items, total, noLeidas }
+    unreadCount: '/notificaciones/no-leidas/conteo', // GET -> { noLeidas }
+    markAllRead: '/notificaciones/leer-todas', // PATCH
+    markRead: (id: string) => `/notificaciones/${enc(id)}/leida`, // PATCH
+  },
   favorites: {
     list: '/favoritos',
     toggle: (id: string) => `/favoritos/${enc(id)}/alternar`,

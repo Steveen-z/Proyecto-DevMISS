@@ -261,7 +261,7 @@ describe('CambiarEstadoUseCase (vendedor) con UPDATE condicional', () => {
     const pub = { idPublicacion: 7, idVendedor: 3, estado: 'ACTIVA', tipoOperacion: 'VENTA', fotografias: [{}] } as unknown as Publicacion;
     const repo = {
       buscarPorId: async () => pub,
-      cambiarEstado: async (_id: number, desde: string) => desde === 'RECHAZADA', // en la BD ya está RECHAZADA
+      cambiarEstado: async (_id: number, desde: string) => ({ aplicado: desde === 'RECHAZADA', avisosCreados: 0 }), // en la BD ya está RECHAZADA
     } as unknown as PublicacionRepository;
     const vendedor: AuthUser = { ...admin, rol: 'VENDEDOR', idVendedor: 3 };
     await rechaza(new CambiarEstadoUseCase(repo).execute({ user: vendedor, idPublicacion: 7, accion: 'PAUSAR' }), ConflictError);

@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { AuthUser } from '../../../shared/domain/auth-user';
 import { BusinessRuleError } from '../../../shared/domain/errors';
-import { decidirAvisoBajaPrecio } from '../domain/baja-precio';
+import { decidirAvisoCambioPrecio } from '../domain/baja-precio';
 import { PUBLICACION_REPOSITORY, PublicacionRepository } from '../domain/publicacion.repository';
 import { puedeEditarse } from '../domain/publicacion.rules';
 import { cargarPublicacionPropia } from './acceso';
@@ -15,7 +15,7 @@ export interface ResultadoActualizacionPrecio {
 }
 
 /**
- * P11 - Actualizar el precio y notificar la baja a los interesados.
+ * P11 - Actualizar el precio y avisar del cambio (baja o subida) a quienes la guardaron.
  * Precio, historial y avisos se guardan en una sola transacción: si falla cualquiera,
  * no queda nada a medias (documento de arquitectura: "Precio y avisos").
  */
@@ -38,7 +38,7 @@ export class ActualizarPrecioUseCase {
       input.nuevoPrecio,
       {
         excluirIdUsuario: input.user.idUsuario,
-        decidir: (datos) => decidirAvisoBajaPrecio({ ...datos, precioNuevo: input.nuevoPrecio }),
+        decidir: (datos) => decidirAvisoCambioPrecio({ ...datos, precioNuevo: input.nuevoPrecio }),
       },
     );
     if (!huboCambio) {

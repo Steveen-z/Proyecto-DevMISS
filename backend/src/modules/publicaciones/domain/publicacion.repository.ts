@@ -9,13 +9,21 @@ import {
   Publicacion,
   PublicacionResumen,
 } from './publicacion';
-import { AvisoBajaPrecio } from './baja-precio';
+import { AvisoCambioPrecio as TextoAvisoPrecio } from './baja-precio';
 
 /** Cómo decidir el aviso con los datos leídos bajo bloqueo (la regla vive en el dominio). */
 export interface AvisoCambioPrecio {
   /** El vendedor no recibe su propio aviso aunque tenga la publicación en favoritos. */
   excluirIdUsuario: number;
-  decidir(datos: { titulo: string; estado: EstadoPublicacion; precioAnterior: number }): AvisoBajaPrecio | null;
+  decidir(datos: { titulo: string; estado: EstadoPublicacion; precioAnterior: number }): TextoAvisoPrecio | null;
+}
+
+/** Aviso para quienes tienen la publicación en favoritos (sin el propio vendedor). */
+export interface AvisoAInteresados {
+  excluirIdUsuario: number;
+  tipo: string;
+  titulo: string;
+  mensaje: string;
 }
 
 export interface ResultadoCambioPrecio {
@@ -53,7 +61,16 @@ export interface PublicacionRepository {
    * UPDATE condicional (WHERE estado = desde): false si el estado ya no era `desde`
    * (p. ej. el administrador la rechazó mientras tanto). Evita pisar cambios concurrentes.
    */
-  cambiarEstado(idPublicacion: number, desde: EstadoPublicacion, hacia: EstadoPublicacion): Promise<boolean>;
+  /**
+   * UPDATE condicional (solo si sigue en `desde`) y, en la misma transacción, avisa a quienes
+   * guardaron la publicación si se indica `aviso`. Devuelve si se aplicó y cuántos avisos creó.
+   */
+  cambiarEstado(
+    idPublicacion: number,
+    desde: EstadoPublicacion,
+    hacia: EstadoPublicacion,
+    aviso?: AvisoAInteresados,
+  ): Promise<{ aplicado: boolean; avisosCreados: number }>;
   /**
    * En UNA transacción (con bloqueo de fila): lee precio y estado; si el precio es distinto,
    * actualiza publicaciones.precio, inserta en historial_precios y, si `aviso.decidir`

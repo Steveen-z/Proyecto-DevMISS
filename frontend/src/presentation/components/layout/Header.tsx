@@ -9,6 +9,7 @@ import { cx } from '@/presentation/utils/format';
 import { IconMenu, IconPlus, IconUser, IconX } from '../ui/Icons';
 import { NavIcon } from '../ui/NavIcon';
 import { Logo } from './Logo';
+import { NotificationBell } from './NotificationBell';
 import { UserMenu } from './UserMenu';
 
 const PUBLIC_NAV = [
@@ -67,6 +68,7 @@ export function Header() {
                     <NavIcon name={ui.headerCta.icon} size={14} /> {ui.headerCta.label}
                   </Link>
                 )}
+                <NotificationBell />
                 <UserMenu user={user} />
               </>
             ) : (

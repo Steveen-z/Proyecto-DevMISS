@@ -17,6 +17,7 @@ import {
   PublicacionResumen,
 } from '../domain/publicacion';
 import {
+  AvisoAInteresados,
   AvisoCambioPrecio,
   Paginacion,
   PublicacionRepository,
@@ -196,12 +197,21 @@ export class PrismaPublicacionRepository implements PublicacionRepository {
     return aPublicacion(row);
   }
 
-  async cambiarEstado(idPublicacion: number, desde: EstadoPublicacion, hacia: EstadoPublicacion): Promise<boolean> {
-    const { count } = await this.prisma.publicacion.updateMany({
-      where: { id: big(idPublicacion), estado: desde },
-      data: { estado: hacia, fechaActualizacion: new Date() },
+  async cambiarEstado(
+    idPublicacion: number,
+    desde: EstadoPublicacion,
+    hacia: EstadoPublicacion,
+    aviso?: AvisoAInteresados,
+  ): Promise<{ aplicado: boolean; avisosCreados: number }> {
+    return this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.publicacion.updateMany({
+        where: { id: big(idPublicacion), estado: desde },
+        data: { estado: hacia, fechaActualizacion: new Date() },
+      });
+      if (count !== 1) return { aplicado: false, avisosCreados: 0 };
+      const avisosCreados = aviso ? await notificarInteresados(tx, idPublicacion, aviso) : 0;
+      return { aplicado: true, avisosCreados };
     });
-    return count === 1;
   }
 
   async registrarCambioPrecio(
@@ -238,29 +248,13 @@ export class PrismaPublicacionRepository implements PublicacionRepository {
       });
       if (!texto) return { precioAnterior, huboCambio: true, avisosCreados: 0 };
 
-      // Interesados: clientes con la publicación en favoritos y cuenta activa, sin el vendedor.
-      const favoritos = await tx.favorito.findMany({
-        where: {
-          idPublicacion: big(idPublicacion),
-          cliente: { usuario: { estadoCuenta: 'ACTIVA', id: { not: big(aviso.excluirIdUsuario) } } },
-        },
-        select: { cliente: { select: { idUsuario: true } } },
-      });
-      const destinatarios = [...new Set(favoritos.map((f) => f.cliente.idUsuario))];
-      if (destinatarios.length === 0) return { precioAnterior, huboCambio: true, avisosCreados: 0 };
-
-      const { count } = await tx.notificacion.createMany({
-        data: destinatarios.map((idUsuario) => ({
-          idUsuario,
-          idPublicacion: big(idPublicacion),
-          idHistorial: historial.id,
-          titulo: texto.titulo,
-          mensaje: texto.mensaje,
-          tipo: 'BAJA_PRECIO',
-        })),
-        skipDuplicates: true, // UNIQUE (id_usuario, id_historial)
-      });
-      return { precioAnterior, huboCambio: true, avisosCreados: count };
+      const avisosCreados = await notificarInteresados(
+        tx,
+        idPublicacion,
+        { excluirIdUsuario: aviso.excluirIdUsuario, ...texto },
+        historial.id, // UNIQUE (id_usuario, id_historial): un aviso por cambio
+      );
+      return { precioAnterior, huboCambio: true, avisosCreados };
     });
   }
 
@@ -375,4 +369,37 @@ export class PrismaPublicacionRepository implements PublicacionRepository {
     }
     return where;
   }
+}
+
+/**
+ * Crea una notificación para cada cliente (con cuenta activa) que tiene la publicación en
+ * favoritos, excepto el propio vendedor. Corre dentro de la transacción de quien la llama.
+ */
+async function notificarInteresados(
+  tx: Prisma.TransactionClient,
+  idPublicacion: number,
+  aviso: AvisoAInteresados,
+  idHistorial?: bigint,
+): Promise<number> {
+  const favoritos = await tx.favorito.findMany({
+    where: {
+      idPublicacion: big(idPublicacion),
+      cliente: { usuario: { estadoCuenta: 'ACTIVA', id: { not: big(aviso.excluirIdUsuario) } } },
+    },
+    select: { cliente: { select: { idUsuario: true } } },
+  });
+  const destinatarios = [...new Set(favoritos.map((f) => f.cliente.idUsuario))];
+  if (destinatarios.length === 0) return 0;
+  const { count } = await tx.notificacion.createMany({
+    data: destinatarios.map((idUsuario) => ({
+      idUsuario,
+      idPublicacion: big(idPublicacion),
+      ...(idHistorial !== undefined ? { idHistorial } : {}),
+      titulo: aviso.titulo,
+      mensaje: aviso.mensaje,
+      tipo: aviso.tipo,
+    })),
+    skipDuplicates: true,
+  });
+  return count;
 }

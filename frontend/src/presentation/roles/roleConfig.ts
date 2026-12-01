@@ -10,7 +10,7 @@ import type { UserRole } from '@/domain/entities/User';
  *  - Banner de inicio: sólo avisos útiles para ese rol (si no hay nada pendiente, no se muestra).
  */
 
-export type IconName = 'user' | 'plus' | 'heart' | 'chat' | 'store' | 'list' | 'shield' | 'file' | 'users' | 'clock' | 'home';
+export type IconName = 'user' | 'plus' | 'heart' | 'chat' | 'store' | 'list' | 'shield' | 'file' | 'users' | 'clock' | 'home' | 'bell';
 
 export interface NavItem {
   href: string;
@@ -44,6 +44,7 @@ export const ROLE_UI: Record<UserRole, RoleUI> = {
     activityTitle: 'Mi actividad',
     activity: [
       { href: '/cliente/guardadas', label: 'Propiedades guardadas', icon: 'heart' },
+      { href: '/notificaciones', label: 'Notificaciones', icon: 'bell' },
       { href: '/cliente/ser-vendedor', label: 'Quiero vender', icon: 'store' },
     ],
     detailHint: 'Chatea con el vendedor por WhatsApp para resolver dudas o agendar una visita.',
@@ -58,6 +59,7 @@ export const ROLE_UI: Record<UserRole, RoleUI> = {
     activity: [
       { href: '/vendedor/publicaciones', label: 'Mis publicaciones', icon: 'list' },
       { href: '/cliente/guardadas', label: 'Propiedades guardadas', icon: 'heart' },
+      { href: '/notificaciones', label: 'Notificaciones', icon: 'bell' },
     ],
     detailHint: 'Como vendedor puedes comprar propiedades de otros vendedores y ver el estado de las tuyas.',
   },

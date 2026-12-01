@@ -1,5 +1,6 @@
 import type { IconName } from '@/presentation/roles/roleConfig';
 import {
+  IconBell,
   IconChat,
   IconClock,
   IconFile,
@@ -14,6 +15,7 @@ import {
 } from './Icons';
 
 const MAP = {
+  bell: IconBell,
   user: IconUser,
   plus: IconPlus,
   heart: IconHeart,

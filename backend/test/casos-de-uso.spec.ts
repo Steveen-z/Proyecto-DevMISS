@@ -37,6 +37,7 @@ import {
 import { NuevaAuditoria } from '../src/shared/domain/auditoria';
 import { EditarPublicacionUseCase } from '../src/modules/publicaciones/application/editar-publicacion.use-case';
 import { EliminarFotografiaUseCase } from '../src/modules/publicaciones/application/gestionar-fotografias.use-cases';
+import { CambiarEstadoUseCase } from '../src/modules/publicaciones/application/cambiar-estado.use-case';
 import { AlternarFavoritoUseCase } from '../src/modules/favoritos/application/favoritos.use-cases';
 import { FavoritoRepository } from '../src/modules/favoritos/domain/favorito.repository';
 import { PublicacionParaFavorito } from '../src/modules/favoritos/domain/favorito';
@@ -524,15 +525,17 @@ describe('P11 - ActualizarPrecioUseCase', () => {
     assert.match(avisos[0].mensaje, /\$25,000\.00 a \$22,000\.00/);
   });
 
-  it('subida de precio o publicación pausada: registra historial pero no avisa', async () => {
+  it('subida de precio: también avisa; publicación pausada: registra historial pero no avisa', async () => {
     const sube = repoPrecio(publicacion('ACTIVA'));
-    await new ActualizarPrecioUseCase(sube.repo).execute({ user: vendedorUser(1), idPublicacion: 7, nuevoPrecio: 30000 });
+    const rs = await new ActualizarPrecioUseCase(sube.repo).execute({ user: vendedorUser(1), idPublicacion: 7, nuevoPrecio: 30000 });
+    assert.equal(rs.clientesNotificados, 2);
+    assert.match(sube.avisos[0].titulo, /Subió el precio/);
     const pausada = repoPrecio(publicacion('PAUSADA'));
     const r = await new ActualizarPrecioUseCase(pausada.repo).execute({ user: vendedorUser(1), idPublicacion: 7, nuevoPrecio: 1000 });
     assert.equal(sube.historial.length, 1);
     assert.equal(pausada.historial.length, 1);
     assert.equal(r.clientesNotificados, 0);
-    assert.equal(sube.avisos.length + pausada.avisos.length, 0);
+    assert.equal(pausada.avisos.length, 0);
   });
 
   it('precio igual -> 422; publicación vendida -> 422; publicación ajena -> 403', async () => {
@@ -753,5 +756,42 @@ describe('P09 - EditarPublicacionUseCase y fotos', () => {
     const conDos = repoEdicion({ ...publicacion('ACTIVA'), fotografias: [foto(1), foto(2)] });
     await new EliminarFotografiaUseCase(conDos.repo).execute({ user: dueno, idPublicacion: 7, idFotografia: 2 });
     assert.deepEqual(conDos.eliminadas, [2]);
+  });
+});
+
+// ============================================================ P09 - Avisos de cambio de estado
+
+describe('P09 - CambiarEstadoUseCase avisa a quienes guardaron la publicación', () => {
+  const repoEstado = (pub: Publicacion) => {
+    const avisos: unknown[] = [];
+    const repo = {
+      async buscarPorId() {
+        return pub;
+      },
+      async cambiarEstado(_id: number, _desde: string, _hacia: string, aviso?: unknown) {
+        if (aviso) avisos.push(aviso);
+        return { aplicado: true, avisosCreados: aviso ? 3 : 0 };
+      },
+    } as unknown as PublicacionRepository;
+    return { repo, avisos };
+  };
+  const conFoto = (estado: EstadoPublicacion) => ({ ...publicacion(estado), fotografias: [{ idFotografia: 1, urlImagen: 'u', descripcion: null, orden: 1, esPortada: true }] });
+
+  it('pausar: aviso CAMBIO_ESTADO sin incluir al vendedor', async () => {
+    const { repo, avisos } = repoEstado(conFoto('ACTIVA'));
+    const r = await new CambiarEstadoUseCase(repo).execute({ user: vendedorUser(1), idPublicacion: 7, accion: 'PAUSAR' });
+    assert.equal(r.clientesNotificados, 3);
+    assert.deepEqual(avisos[0], {
+      excluirIdUsuario: 100,
+      tipo: 'CAMBIO_ESTADO',
+      titulo: 'Una propiedad que guardaste ya no está disponible por ahora',
+      mensaje: '"Terreno en San Miguel" fue pausada por el vendedor.',
+    });
+  });
+
+  it('marcar vendida también avisa', async () => {
+    const { repo, avisos } = repoEstado(conFoto('PAUSADA'));
+    await new CambiarEstadoUseCase(repo).execute({ user: vendedorUser(1), idPublicacion: 7, accion: 'MARCAR_VENDIDA' });
+    assert.equal(avisos.length, 1);
   });
 });

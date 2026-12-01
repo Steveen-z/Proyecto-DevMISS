@@ -3440,3 +3440,114 @@ body {
   border-radius: 999px;
   padding: 2px 8px;
 }
+
+/* ---------- Notificaciones ---------- */
+.bell {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  color: var(--white);
+  transition: background 0.2s var(--ease);
+}
+
+.bell:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.bell__badge {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--champagne);
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 18px;
+  text-align: center;
+}
+
+.notif-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.notif {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  gap: 14px;
+  padding: 16px;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+
+.notif.is-unread {
+  border-color: var(--jade-600);
+  background: var(--jade-50);
+}
+
+.notif__icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  background: var(--plum-50);
+  color: var(--plum-900);
+}
+
+.notif--baja_precio .notif__icon {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+
+.notif--subida_precio .notif__icon {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+
+.notif__body {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.notif__meta {
+  margin: 0;
+  font-size: 12px;
+  color: var(--stone);
+}
+
+.notif__kind {
+  font-weight: 700;
+}
+
+.notif__title {
+  margin: 0;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.notif__text {
+  margin: 0;
+  color: var(--stone);
+  overflow-wrap: anywhere;
+}
+
+.notif__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}

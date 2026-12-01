@@ -160,8 +160,8 @@ function EditForm({
     try {
       const { priceChange } = await useCases.editMyProperty.save(p, { ...draft, cover: coverOrFirst });
       const avisos =
-        priceChange && priceChange.precioNuevo < priceChange.precioAnterior && priceChange.clientesNotificados > 0
-          ? ` Avisamos de la baja de precio a ${priceChange.clientesNotificados} ${priceChange.clientesNotificados === 1 ? 'persona' : 'personas'}.`
+        priceChange && priceChange.clientesNotificados > 0
+          ? ` Avisamos del cambio de precio a ${priceChange.clientesNotificados} ${priceChange.clientesNotificados === 1 ? 'persona que la guardó' : 'personas que la guardaron'}.`
           : '';
       onNotice({ ok: true, text: `Cambios guardados.${avisos}` });
       await onSaved();
@@ -197,8 +197,8 @@ function EditForm({
       <section className="panel edit-section">
         <h2 className="box-title">Precio</h2>
         <p className="muted small">
-          Precio actual: <strong>{formatPriceUSD(p.precio)}</strong>. Cada cambio queda en el historial de precios, y si lo bajas se avisa a
-          quienes guardaron la propiedad.
+          Precio actual: <strong>{formatPriceUSD(p.precio)}</strong>. Cada cambio queda en el historial de precios y, si la publicación está activa,
+          se avisa a quienes la guardaron.
         </p>
         <label className="field">
           <span>Precio (USD)</span>

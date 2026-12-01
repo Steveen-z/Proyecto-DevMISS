@@ -39,7 +39,11 @@ import type {
   InquiryRepository,
   RoleRequestRepository,
 } from '@/domain/repositories/WorkflowRepositories';
+import { FavoritesUseCases, NotificationUseCases } from '@/application/use-cases/engagementUseCases';
+import type { FavoritesRepository, NotificationRepository } from '@/domain/repositories/EngagementRepositories';
 import { config } from '../config';
+import { MockFavoritesRepository, MockNotificationRepository } from '../mock/MockEngagementRepositories';
+import { HttpFavoritesRepository, HttpNotificationRepository } from '../repositories/HttpEngagementRepositories';
 import { MockAuthRepository } from '../mock/MockAuthRepository';
 import { MockPropertyRepository } from '../mock/MockPropertyRepository';
 import {
@@ -63,6 +67,8 @@ const authRepo: AuthRepository = mock ? new MockAuthRepository() : new HttpAuthR
 const inquiryRepo: InquiryRepository = mock ? new MockInquiryRepository() : new HttpInquiryRepository();
 const roleRequestRepo: RoleRequestRepository = mock ? new MockRoleRequestRepository() : new HttpRoleRequestRepository();
 const adminRepo: AdminRepository = mock ? new MockAdminRepository() : new HttpAdminRepository();
+const favoritesRepo: FavoritesRepository = mock ? new MockFavoritesRepository() : new HttpFavoritesRepository();
+const notificationRepo: NotificationRepository = mock ? new MockNotificationRepository() : new HttpNotificationRepository();
 
 export const useCases = {
   // Público
@@ -92,6 +98,9 @@ export const useCases = {
   changeAvailability: new ChangeAvailability(propertyRepo),
   getReceivedInquiries: new GetReceivedInquiries(inquiryRepo),
   replyInquiry: new ReplyInquiry(inquiryRepo),
+  // Compradores (CLIENTE y VENDEDOR): guardadas y avisos
+  favorites: new FavoritesUseCases(favoritesRepo),
+  notifications: new NotificationUseCases(notificationRepo),
   // ADMIN
   admin: new AdminUseCases(adminRepo),
 };

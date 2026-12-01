@@ -49,7 +49,7 @@ function Saved() {
   return (
     <PanelShell title="Propiedades guardadas" description="Las propiedades que marcaste con el corazón para verlas después.">
       {error && <div className="alert alert--error">{error}</div>}
-      {loading ? (
+      {loading || !fav.loaded ? (
         <Loading />
       ) : !list.length ? (
         <EmptyState
