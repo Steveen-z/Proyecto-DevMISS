@@ -3234,3 +3234,93 @@ body {
 .wa-code { letter-spacing: .5em; font-size: 1.3rem; text-align: center; font-weight: 600; }
 .wa-verify__links { display: flex; justify-content: space-between; }
 .wa-verified { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 10px; background: #effcf4; color: #128c4b; border: 1px solid #bdeccf; }
+
+/* ---------- Editar publicación (vendedor) ---------- */
+.alert--success {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+
+.edit-stack {
+  display: grid;
+  gap: 20px;
+}
+
+.edit-section {
+  display: grid;
+  gap: 12px;
+}
+
+.edit-section .box-title {
+  margin: 0;
+}
+
+.edit-section__actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.edit-photos {
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  margin-top: 0;
+}
+
+.photo-thumb .img-fallback {
+  min-height: 0;
+}
+
+.photo-thumb.is-cover {
+  outline: 2px solid var(--jade-600);
+  outline-offset: 2px;
+}
+
+.photo-thumb__tag {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--white);
+  background: var(--jade-600);
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+
+/* Más específico que ".photo-thumb button" (el botón redondo de quitar). */
+.photo-thumb .photo-thumb__cover {
+  top: auto;
+  right: auto;
+  left: 6px;
+  bottom: 6px;
+  width: auto;
+  height: auto;
+  border-radius: 999px;
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.photo-thumb button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+.locked-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.locked-list dt {
+  font-size: 12px;
+  color: var(--stone);
+}
+
+.locked-list dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+  color: var(--ink);
+}

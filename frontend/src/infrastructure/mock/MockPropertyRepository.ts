@@ -3,10 +3,13 @@ import type {
   MapBounds,
   NearbyQuery,
   Paginated,
+  PriceChangeResult,
   Property,
   PropertyFilters,
+  PropertyInfoChanges,
   PropertyStatus,
 } from '@/domain/entities/Property';
+import { MAX_FOTOS } from '@/domain/entities/Property';
 import type { ComparedProperty, Comparison, ComparisonSummary } from '@/domain/entities/Comparison';
 import type { PropertyRepository } from '@/domain/repositories/PropertyRepository';
 import { distanceKm, isInsideBounds } from '@/domain/services/geo';
@@ -66,9 +69,10 @@ export class MockPropertyRepository implements PropertyRepository {
     const u = currentUser();
     if (p.moderacion !== 'APROBADA' && !(u && (u.rol === 'ADMIN' || u.id === p.vendedorId))) return null;
     const vendedor = db().users.find((x) => x.id === p.vendedorId);
+    const fotos = p.imagenes.map((url, i) => ({ id: String(i), url, portada: i === 0 }));
     return vendedor?.whatsappVerificado
-      ? { ...p, vendedorTelefono: vendedor.telefono, vendedorWhatsapp: true }
-      : { ...p, vendedorTelefono: undefined, vendedorWhatsapp: false };
+      ? { ...p, fotos, vendedorTelefono: vendedor.telefono, vendedorWhatsapp: true }
+      : { ...p, fotos, vendedorTelefono: undefined, vendedorWhatsapp: false };
   }
 
   /** Igual que el backend: wa.me con el número del vendedor; nunca a uno mismo. */
@@ -192,6 +196,63 @@ export class MockPropertyRepository implements PropertyRepository {
     log('PUBLICACION_CREADA', `${property.titulo} (${property.codigo})`);
     save();
     return property;
+  }
+
+  private own(id: string): Property {
+    const u = requireUser('VENDEDOR');
+    const p = db().properties.find((x) => x.id === id && x.vendedorId === u.id);
+    if (!p) throw new Error('No se encontró la publicación.');
+    if (p.moderacion === 'RECHAZADA' || p.estado === 'VENDIDA') {
+      throw new Error('Una publicación vendida, rentada o rechazada ya no se puede editar');
+    }
+    return p;
+  }
+
+  async updateInfo(id: string, changes: PropertyInfoChanges): Promise<void> {
+    await delay(150);
+    const p = this.own(id);
+    if (changes.titulo !== undefined) p.titulo = changes.titulo.trim();
+    if (changes.descripcion !== undefined) p.descripcion = changes.descripcion.trim();
+    log('PUBLICACION_EDITADA', p.codigo);
+    save();
+  }
+
+  async updatePrice(id: string, precio: number): Promise<PriceChangeResult> {
+    await delay(150);
+    const p = this.own(id);
+    if (p.precio === precio) throw new Error('El nuevo precio es igual al precio actual');
+    const precioAnterior = p.precio;
+    p.precio = precio;
+    log('PRECIO_CAMBIADO', `${p.codigo}: ${precioAnterior} -> ${precio}`);
+    save();
+    return { precioAnterior, precioNuevo: precio, clientesNotificados: 0 };
+  }
+
+  async addPhotos(id: string, files: File[]): Promise<void> {
+    await delay(300);
+    const p = this.own(id);
+    if (p.imagenes.length + files.length > MAX_FOTOS) {
+      throw new Error(`Solo se permiten hasta ${MAX_FOTOS} fotografías por publicación`);
+    }
+    p.imagenes.push(...(await Promise.all(files.map(fileToDataUrl))));
+    save();
+  }
+
+  /** En el mock el id de la foto es su posición. */
+  async removePhoto(id: string, photoId: string): Promise<void> {
+    await delay(150);
+    const p = this.own(id);
+    if (p.imagenes.length <= 1) throw new Error('La publicación debe conservar al menos una fotografía');
+    p.imagenes.splice(Number(photoId), 1);
+    save();
+  }
+
+  async setCoverPhoto(id: string, photoId: string): Promise<void> {
+    await delay(150);
+    const p = this.own(id);
+    const [foto] = p.imagenes.splice(Number(photoId), 1);
+    if (foto) p.imagenes.unshift(foto);
+    save();
   }
 
   async setAvailability(id: string, estado: PropertyStatus): Promise<Property> {

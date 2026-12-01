@@ -4,8 +4,10 @@ import type {
   MapBounds,
   NearbyQuery,
   Paginated,
+  PriceChangeResult,
   Property,
   PropertyFilters,
+  PropertyInfoChanges,
   PropertyStatus,
 } from '../entities/Property';
 
@@ -27,6 +29,14 @@ export interface PropertyRepository {
   findMine(): Promise<Property[]>;
   /** VENDEDOR: publicar (queda PENDIENTE hasta que el ADMIN la apruebe). */
   create(input: CreatePropertyInput): Promise<Property>;
+  /** VENDEDOR: cambia solo título y descripción. */
+  updateInfo(id: string, changes: PropertyInfoChanges): Promise<void>;
+  /** VENDEDOR: cambia el precio (queda en el historial y avisa de las bajas a quien la guardó). */
+  updatePrice(id: string, precio: number): Promise<PriceChangeResult>;
+  addPhotos(id: string, files: File[]): Promise<void>;
+  /** La publicación siempre conserva al menos una foto. */
+  removePhoto(id: string, photoId: string): Promise<void>;
+  setCoverPhoto(id: string, photoId: string): Promise<void>;
   /** VENDEDOR: marcar como disponible / reservada / vendida. */
   setAvailability(id: string, estado: PropertyStatus): Promise<Property>;
 }

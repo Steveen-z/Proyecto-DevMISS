@@ -212,60 +212,17 @@ export class CrearPublicacionDto {
 
 // ------------------------------------------------------------ Editar (P09)
 
-export class ActualizarTerrenoDto {
-  @IsOptional() @IsNumber(DECIMAL_2) @Min(0.01) @Max(MAX_MEDIDA)
-  areaM2?: number;
-
-  @IsOptional() @IsNumber(DECIMAL_2) @Min(0.01) @Max(MAX_MEDIDA)
-  largoM?: number;
-
-  @IsOptional() @IsNumber(DECIMAL_2) @Min(0.01) @Max(MAX_MEDIDA)
-  anchoM?: number;
-
-  @IsOptional() @Transform(recortar) @IsString() @MaxLength(80)
-  tipoTerreno?: string;
-
-  @IsOptional() @Transform(recortar) @IsString() @MaxLength(5000)
-  caracteristicas?: string;
-}
-
-export class ActualizarUbicacionDto {
-  @IsOptional() @Transform(recortar) @IsString() @MinLength(1) @MaxLength(100)
-  departamento?: string;
-
-  @IsOptional() @Transform(recortar) @IsString() @MinLength(1) @MaxLength(100)
-  municipio?: string;
-
-  @IsOptional() @Transform(recortar) @IsString() @MaxLength(100)
-  distrito?: string;
-
-  @IsOptional() @Transform(recortar) @IsString() @MaxLength(500)
-  direccionDetalle?: string;
-
-  @IsOptional() @IsNumber({ maxDecimalPlaces: 7 }) @Min(-90) @Max(90)
-  latitud?: number;
-
-  @IsOptional() @IsNumber({ maxDecimalPlaces: 7 }) @Min(-180) @Max(180)
-  longitud?: number;
-}
-
-/** El precio no se edita aquí: usar PATCH /publicaciones/:id/precio. */
+/**
+ * Solo título y descripción. La ubicación, el tipo, las medidas y los datos de casa no se
+ * editan tras publicar (cambiarían lo que el administrador aprobó); enviarlos responde 400.
+ * El precio va por PATCH /publicaciones/:id/precio y las fotos por /fotografias.
+ */
 export class EditarPublicacionDto {
   @IsOptional() @Transform(recortar) @IsString() @MinLength(5) @MaxLength(180)
   titulo?: string;
 
   @IsOptional() @Transform(recortar) @IsString() @MinLength(10) @MaxLength(10000)
   descripcion?: string;
-
-  @IsOptional() @ValidateNested() @Type(() => ActualizarTerrenoDto)
-  terreno?: ActualizarTerrenoDto;
-
-  /** Solo en publicaciones CASA (422 en otros tipos). */
-  @IsOptional() @ValidateNested() @Type(() => CasaDto)
-  casa?: CasaDto;
-
-  @IsOptional() @ValidateNested() @Type(() => ActualizarUbicacionDto)
-  ubicacion?: ActualizarUbicacionDto;
 }
 
 // ------------------------------------------------------- Precio (P11) y fotos

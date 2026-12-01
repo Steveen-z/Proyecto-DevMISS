@@ -3,6 +3,7 @@ import type {
   MapBounds,
   NearbyQuery,
   PropertyFilters,
+  PropertyInfoChanges,
   PropertyStatus,
 } from '@/domain/entities/Property';
 import type { PropertyRepository } from '@/domain/repositories/PropertyRepository';
@@ -50,6 +51,44 @@ export class CompareProperties {
   constructor(private readonly repo: PropertyRepository) {}
   execute(ids: string[]) {
     return this.repo.compare(ids);
+  }
+}
+
+/** VENDEDOR: edición limitada tras publicar (título, descripción, precio y fotos). */
+export class EditMyProperty {
+  constructor(private readonly repo: PropertyRepository) {}
+
+  updateInfo(id: string, changes: PropertyInfoChanges) {
+    const errors: Record<string, string> = {};
+    const titulo = changes.titulo?.trim();
+    const descripcion = changes.descripcion?.trim();
+    if (titulo !== undefined && (titulo.length < 5 || titulo.length > 180)) {
+      errors.titulo = 'El título debe tener entre 5 y 180 caracteres.';
+    }
+    if (descripcion !== undefined && (descripcion.length < 10 || descripcion.length > 10000)) {
+      errors.descripcion = 'La descripción debe tener al menos 10 caracteres.';
+    }
+    if (Object.keys(errors).length) throw new ValidationError(errors);
+    return this.repo.updateInfo(id, { titulo, descripcion });
+  }
+
+  updatePrice(id: string, precio: number) {
+    if (!Number.isFinite(precio) || precio <= 0) throw new ValidationError({ precio: 'Ingresa un precio mayor que cero.' });
+    return this.repo.updatePrice(id, precio);
+  }
+
+  addPhotos(id: string, files: File[]) {
+    const images = files.filter((f) => f.type.startsWith('image/'));
+    if (!images.length) throw new ValidationError({ fotos: 'Elige al menos una imagen.' });
+    return this.repo.addPhotos(id, images);
+  }
+
+  removePhoto(id: string, photoId: string) {
+    return this.repo.removePhoto(id, photoId);
+  }
+
+  setCoverPhoto(id: string, photoId: string) {
+    return this.repo.setCoverPhoto(id, photoId);
   }
 }
 

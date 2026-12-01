@@ -39,9 +39,10 @@ export class EliminarFotografiaUseCase {
     if (!puedeEditarse(publicacion.estado)) {
       throw new BusinessRuleError('Una publicación vendida, rentada o rechazada ya no se puede editar');
     }
-    // Cardinalidad mínima 1..* del UML: una publicación activa no puede quedarse sin fotos.
-    if (publicacion.estado === 'ACTIVA' && publicacion.fotografias.length <= 1) {
-      throw new BusinessRuleError('Una publicación activa debe conservar al menos una fotografía');
+    // Cardinalidad mínima 1..* del UML: ninguna publicación se queda sin fotos
+    // (tampoco una pendiente o pausada: el admin aprobaría o se reactivaría sin fotos).
+    if (publicacion.fotografias.length <= 1) {
+      throw new BusinessRuleError('La publicación debe conservar al menos una fotografía');
     }
     const eliminada = await this.repo.eliminarFotografia(input.idPublicacion, input.idFotografia);
     if (!eliminada) throw new NotFoundError('La fotografía no existe en esta publicación');
@@ -53,7 +54,10 @@ export class DefinirPortadaUseCase {
   constructor(@Inject(PUBLICACION_REPOSITORY) private readonly repo: PublicacionRepository) {}
 
   async execute(input: { user: AuthUser; idPublicacion: number; idFotografia: number }): Promise<void> {
-    await cargarPublicacionPropia(this.repo, input.idPublicacion, input.user);
+    const publicacion = await cargarPublicacionPropia(this.repo, input.idPublicacion, input.user);
+    if (!puedeEditarse(publicacion.estado)) {
+      throw new BusinessRuleError('Una publicación vendida, rentada o rechazada ya no se puede editar');
+    }
     const definida = await this.repo.definirPortada(input.idPublicacion, input.idFotografia);
     if (!definida) throw new NotFoundError('La fotografía no existe en esta publicación');
   }

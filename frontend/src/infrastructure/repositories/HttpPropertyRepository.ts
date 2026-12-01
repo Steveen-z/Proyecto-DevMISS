@@ -3,8 +3,10 @@ import type {
   MapBounds,
   NearbyQuery,
   Paginated,
+  PriceChangeResult,
   Property,
   PropertyFilters,
+  PropertyInfoChanges,
   PropertyStatus,
 } from '@/domain/entities/Property';
 import type { Comparison } from '@/domain/entities/Comparison';
@@ -163,6 +165,46 @@ export class HttpPropertyRepository implements PropertyRepository {
   }
 
   /** DISPONIBLE -> reactivar, RESERVADA -> pausar, VENDIDA -> marcar vendida/rentada según la operación. */
+  /** PATCH /publicaciones/:id con solo { titulo?, descripcion? } (el backend rechaza otros campos). */
+  async updateInfo(id: string, changes: PropertyInfoChanges): Promise<void> {
+    const body = {
+      ...(changes.titulo !== undefined ? { titulo: changes.titulo.trim() } : {}),
+      ...(changes.descripcion !== undefined ? { descripcion: changes.descripcion.trim() } : {}),
+    };
+    await apiRequest(endpoints.properties.byId(id), { method: 'PATCH', body });
+  }
+
+  /** PATCH /publicaciones/:id/precio -> { precioAnterior, precioNuevo, clientesNotificados } */
+  async updatePrice(id: string, precio: number): Promise<PriceChangeResult> {
+    const r = await apiRequest<PriceChangeResult>(endpoints.properties.price(id), {
+      method: 'PATCH',
+      body: { precio: Math.round(precio * 100) / 100 },
+    });
+    return {
+      precioAnterior: Number(r.precioAnterior),
+      precioNuevo: Number(r.precioNuevo),
+      clientesNotificados: Number(r.clientesNotificados ?? 0),
+    };
+  }
+
+  /** Sube cada foto (reducida) a /archivos/imagenes y luego las asocia a la publicación. */
+  async addPhotos(id: string, files: File[]): Promise<void> {
+    const urls: string[] = [];
+    for (const file of files) urls.push(await uploadImage(file));
+    await apiRequest(endpoints.properties.photos(id), {
+      method: 'POST',
+      body: { fotografias: urls.map((urlImagen) => ({ urlImagen, esPortada: false })) },
+    });
+  }
+
+  async removePhoto(id: string, photoId: string): Promise<void> {
+    await apiRequest(endpoints.properties.photo(id, photoId), { method: 'DELETE' });
+  }
+
+  async setCoverPhoto(id: string, photoId: string): Promise<void> {
+    await apiRequest(endpoints.properties.cover(id, photoId), { method: 'PATCH' });
+  }
+
   async setAvailability(id: string, estado: PropertyStatus): Promise<Property> {
     let path: string;
     if (estado === 'DISPONIBLE') path = endpoints.properties.reactivate(id);

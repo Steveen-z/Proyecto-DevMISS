@@ -28,6 +28,9 @@ export const endpoints = {
     reactivate: (id: string) => `/publicaciones/${enc(id)}/reactivar`, // POST
     markSold: (id: string) => `/publicaciones/${enc(id)}/marcar-vendida`, // POST
     markRented: (id: string) => `/publicaciones/${enc(id)}/marcar-rentada`, // POST
+    photos: (id: string) => `/publicaciones/${enc(id)}/fotografias`, // POST { fotografias }
+    photo: (id: string, foto: string) => `/publicaciones/${enc(id)}/fotografias/${enc(foto)}`, // DELETE
+    cover: (id: string, foto: string) => `/publicaciones/${enc(id)}/fotografias/${enc(foto)}/portada`, // PATCH
   },
   files: {
     /** multipart, campo "archivo" -> { ruta, url } */

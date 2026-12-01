@@ -147,9 +147,11 @@ function ContactArea({ property: p, user, isOwner }: { property: Property; user:
           <span>Es tu publicación.</span>
         </div>
         <div className="price-box__actions">
-          <Link href="/vendedor/consultas" className="btn btn--teal">
-            Ver consultas
-          </Link>
+          {p.moderacion !== 'RECHAZADA' && p.estado !== 'VENDIDA' && (
+            <Link href={`/vendedor/publicaciones/${p.id}/editar`} className="btn btn--teal">
+              Editar publicación
+            </Link>
+          )}
           {location}
         </div>
       </>

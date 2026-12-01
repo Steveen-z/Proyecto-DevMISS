@@ -150,7 +150,7 @@ export class PublicacionesController {
     return construirVistaDetalle(publicacion, true);
   }
 
-  /** P09 - Editar datos (el precio se cambia en PATCH :id/precio). */
+  /** P09 - Editar título y descripción (precio: PATCH :id/precio; fotos: :id/fotografias; la ubicación no se edita). */
   @Patch(':id')
   @SoloVendedor()
   async editarPublicacion(

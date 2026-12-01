@@ -35,6 +35,8 @@ import {
   SolicitudParaRevisar,
 } from '../src/modules/cambio-rol/domain/solicitud-cambio-rol';
 import { NuevaAuditoria } from '../src/shared/domain/auditoria';
+import { EditarPublicacionUseCase } from '../src/modules/publicaciones/application/editar-publicacion.use-case';
+import { EliminarFotografiaUseCase } from '../src/modules/publicaciones/application/gestionar-fotografias.use-cases';
 import { AlternarFavoritoUseCase } from '../src/modules/favoritos/application/favoritos.use-cases';
 import { FavoritoRepository } from '../src/modules/favoritos/domain/favorito.repository';
 import { PublicacionParaFavorito } from '../src/modules/favoritos/domain/favorito';
@@ -703,5 +705,53 @@ describe('P10 - AlternarFavoritoUseCase (vendedor que compra)', () => {
 
   it('no puede guardar su propia publicación (422)', async () => {
     await rechaza(new AlternarFavoritoUseCase(new FavoritosEnMemoria(pub(5))).execute({ user: vendedor, idPublicacion: 3 }), BusinessRuleError);
+  });
+});
+
+// ============================================================ P09 - Editar publicación
+
+describe('P09 - EditarPublicacionUseCase y fotos', () => {
+  const dueno = vendedorUser(1);
+  const repoEdicion = (pub: Publicacion) => {
+    const cambios: unknown[] = [];
+    const eliminadas: number[] = [];
+    const repo = {
+      async buscarPorId(id: number) {
+        return id === pub.idPublicacion ? pub : null;
+      },
+      async actualizar(_id: number, c: unknown) {
+        cambios.push(c);
+        return pub;
+      },
+      async eliminarFotografia(_id: number, idFoto: number) {
+        eliminadas.push(idFoto);
+        return true;
+      },
+    } as unknown as PublicacionRepository;
+    return { repo, cambios, eliminadas };
+  };
+  const foto = (id: number) => ({ idFotografia: id, urlImagen: `u${id}`, descripcion: null, orden: id, esPortada: id === 1 });
+
+  it('solo cambia título y descripción (recortados)', async () => {
+    const { repo, cambios } = repoEdicion(publicacion('ACTIVA'));
+    await new EditarPublicacionUseCase(repo).execute({ user: dueno, idPublicacion: 7, titulo: '  Nuevo título  ', descripcion: 'Una descripción nueva' });
+    assert.deepEqual(cambios, [{ titulo: 'Nuevo título', descripcion: 'Una descripción nueva' }]);
+  });
+
+  it('sin cambios -> 422; vendida -> 422; de otro vendedor -> 403', async () => {
+    await rechaza(new EditarPublicacionUseCase(repoEdicion(publicacion('ACTIVA')).repo).execute({ user: dueno, idPublicacion: 7 }), BusinessRuleError);
+    await rechaza(new EditarPublicacionUseCase(repoEdicion(publicacion('VENDIDA')).repo).execute({ user: dueno, idPublicacion: 7, titulo: 'Otro título' }), BusinessRuleError);
+    await rechaza(new EditarPublicacionUseCase(repoEdicion(publicacion('ACTIVA')).repo).execute({ user: vendedorUser(2), idPublicacion: 7, titulo: 'Otro título' }), ForbiddenError);
+  });
+
+  it('no se puede borrar la última foto, ni siquiera en una publicación pendiente', async () => {
+    const pendiente = { ...publicacion('PENDIENTE'), fotografias: [foto(1)] };
+    const { repo, eliminadas } = repoEdicion(pendiente);
+    await rechaza(new EliminarFotografiaUseCase(repo).execute({ user: dueno, idPublicacion: 7, idFotografia: 1 }), BusinessRuleError);
+    assert.deepEqual(eliminadas, []);
+
+    const conDos = repoEdicion({ ...publicacion('ACTIVA'), fotografias: [foto(1), foto(2)] });
+    await new EliminarFotografiaUseCase(conDos.repo).execute({ user: dueno, idPublicacion: 7, idFotografia: 2 });
+    assert.deepEqual(conDos.eliminadas, [2]);
   });
 });

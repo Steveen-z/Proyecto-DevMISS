@@ -117,6 +117,11 @@ function SellerListings() {
                         ))}
                       </select>
                     </label>
+                    {p.moderacion !== 'RECHAZADA' && p.estado !== 'VENDIDA' && (
+                      <Link href={`/vendedor/publicaciones/${p.id}/editar`} className="btn btn--teal btn--sm">
+                        Editar
+                      </Link>
+                    )}
                     <Link href={`/propiedades/${p.id}`} className="btn btn--purple btn--sm">
                       Ver
                     </Link>

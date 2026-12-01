@@ -27,6 +27,28 @@ export interface PropertyLocation extends GeoPoint {
   referencia?: string;
 }
 
+export interface PropertyPhoto {
+  id: string;
+  url: string;
+  portada: boolean;
+}
+
+/** Lo único editable tras publicar: título y descripción (la ubicación y los datos técnicos no). */
+export interface PropertyInfoChanges {
+  titulo?: string;
+  descripcion?: string;
+}
+
+export interface PriceChangeResult {
+  precioAnterior: number;
+  precioNuevo: number;
+  /** Clientes que tenían la propiedad guardada y recibieron el aviso de baja. */
+  clientesNotificados: number;
+}
+
+/** Máximo de fotos por publicación (MAX_FOTOGRAFIAS en el backend). */
+export const MAX_FOTOS = 20;
+
 export interface Property {
   id: string;
   codigo: string;
@@ -44,6 +66,8 @@ export interface Property {
   /** Sólo CASA. */
   areaConstruidaM2?: number;
   imagenes: string[];
+  /** Fotos con su id (detalle): las usa el vendedor para quitar fotos o cambiar la portada. */
+  fotos?: PropertyPhoto[];
   ubicacion: PropertyLocation;
   vendedorId?: string;
   vendedorNombre?: string;

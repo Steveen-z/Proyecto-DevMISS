@@ -7,6 +7,7 @@ import type {
   ModerationStatus,
   Paginated,
   Property,
+  PropertyPhoto,
   PropertyStatus,
   PropertyType,
 } from '@/domain/entities/Property';
@@ -81,6 +82,14 @@ function readImages(raw: Json): string[] {
   return urls.map(absoluteUrl);
 }
 
+function readPhotos(raw: Json): PropertyPhoto[] | undefined {
+  const fotos: Json[] | undefined = pick(raw, 'fotografias');
+  if (!Array.isArray(fotos) || !fotos.every((f) => typeof f === 'object' && pick(f, 'idFotografia') !== undefined)) return undefined;
+  return [...fotos]
+    .sort((a, b) => Number(pick(a, 'orden') ?? 0) - Number(pick(b, 'orden') ?? 0))
+    .map((f) => ({ id: str(pick(f, 'idFotografia')), url: absoluteUrl(str(pick(f, 'urlImagen'))), portada: !!pick(f, 'esPortada') }));
+}
+
 /** Acepta el detalle (VistaDetalle), la fila del listado (PublicacionResumen) y la fila del admin. */
 export function toProperty(raw: Json): Property {
   const loc = pick(raw, 'ubicacion') ?? raw;
@@ -104,6 +113,7 @@ export function toProperty(raw: Json): Property {
     areaM2: num(pick(terreno, 'areaM2')),
     areaConstruidaM2: num(pick(casa, 'areaConstruidaM2')),
     imagenes: readImages(raw),
+    fotos: readPhotos(raw),
     ubicacion: {
       // El propietario y el admin reciben las coordenadas exactas; el resto, el punto aproximado.
       lat: num(pick(loc, 'latitudExacta', 'latitud')) ?? 0,

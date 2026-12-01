@@ -17,6 +17,7 @@ import {
   FindPropertiesInMapArea,
   GetMyProperties,
   CompareProperties,
+  EditMyProperty,
   GetPropertyDetail,
   GetWhatsAppLink,
   PublishProperty,
@@ -87,6 +88,7 @@ export const useCases = {
   // VENDEDOR
   getMyProperties: new GetMyProperties(propertyRepo),
   publishProperty: new PublishProperty(propertyRepo),
+  editMyProperty: new EditMyProperty(propertyRepo),
   changeAvailability: new ChangeAvailability(propertyRepo),
   getReceivedInquiries: new GetReceivedInquiries(inquiryRepo),
   replyInquiry: new ReplyInquiry(inquiryRepo),
