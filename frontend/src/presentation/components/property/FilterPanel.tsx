@@ -128,7 +128,7 @@ export function FilterPanel({ value, onApply, onClear }: Props) {
         <button type="submit" className="btn btn--teal btn--block">
           Aplicar filtros
         </button>
-        <button type="button" className="btn btn--link btn--block" onClick={onClear}>
+                <button type="button" className="btn btn--teal btn--block" style={{ marginTop: 8 }} onClick={onClear}>
           Limpiar filtros
         </button>
       </form>
