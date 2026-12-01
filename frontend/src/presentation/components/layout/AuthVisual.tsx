@@ -16,7 +16,7 @@ export function AuthVisual({ title, subtitle, tagline, text }: Props) {
         </p>
         {tagline && <p className="auth-split__tagline">{tagline}</p>}
         {text && <p className="auth-split__text">{text}</p>}
-        <p>puedes comprar terrenos</p>
+        
       </div>
     </div>
   );
