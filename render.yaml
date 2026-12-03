@@ -1,0 +1,42 @@
+# Blueprint de Render: backend NestJS de InmobiSV (entorno de pruebas).
+# La base de datos está en Neon (PostgreSQL + PostGIS). Las migraciones se aplican
+# aparte con `npm run db:migrar` usando la conexión directa de Neon.
+# El frontend se despliega en Vercel (carpeta frontend/).
+services:
+  - type: web
+    name: inmobisv-api
+    runtime: node
+    plan: free
+    region: ohio # cerca de Neon us-east-2
+    branch: main
+    rootDir: backend
+    buildCommand: npm ci && npm run build
+    startCommand: npm run start:prod
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "true"
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: COOKIE_SAMESITE
+        value: lax
+      - key: JWT_EXPIRES_IN
+        value: "86400"
+      - key: UPLOAD_DIR
+        value: ./uploads
+      - key: OVERPASS_URL
+        value: https://overpass-api.de/api/interpreter
+      # Se escriben a mano en el panel de Render (no se guardan en git).
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: PUBLIC_BASE_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
